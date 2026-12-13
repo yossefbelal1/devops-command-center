@@ -1,5 +1,19 @@
 import React from 'react';
-import { Clock, CircleDashed, Sparkles, Award, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import {
+  Clock,
+  CircleDashed,
+  Sparkles,
+  Award,
+  ShieldAlert,
+  CheckCircle2,
+  BookOpen,
+  Ban,
+  ShieldCheck
+} from 'lucide-react';
+import {
+  CANONICAL_STATUSES,
+  getCanonicalStatusMeta
+} from '../../services/canonicalProgressAdapter';
 
 /**
  * Shared style tokens for completed items across the entire app.
@@ -7,6 +21,17 @@ import { Clock, CircleDashed, Sparkles, Award, ShieldAlert, CheckCircle2 } from 
  */
 export const COMPLETED_SURFACE_CLASSES =
   'bg-emerald-500/10 border-l-4 border-emerald-500 text-slate-900';
+
+const CANONICAL_ICONS = {
+  'Not Started': CircleDashed,
+  'In Progress': Clock,
+  Studied: BookOpen,
+  'Quiz Completed': Sparkles,
+  Reviewed: ShieldCheck,
+  'Needs Review': ShieldAlert,
+  Completed: CheckCircle2,
+  Blocked: Ban
+};
 
 const EXECUTION_CONFIG = {
   completed: {
@@ -59,15 +84,32 @@ export function StatusBadge({
   type = 'execution',
   needsReview = false,
   size = 'sm',
+  showEnglish = false,
   className = ''
 }) {
+  const sizeClasses =
+    size === 'md' ? 'px-3 py-1 text-xs rounded-lg' : 'px-2.5 py-0.5 text-[11px] rounded-md';
+
+  const isCanonical = type === 'canonical' || CANONICAL_STATUSES.includes(status);
+  if (isCanonical) {
+    const meta = getCanonicalStatusMeta(status);
+    const Icon = CANONICAL_ICONS[meta.status] || CircleDashed;
+    return (
+      <span
+        data-canonical-status={meta.status}
+        title={meta.labelEn}
+        className={`inline-flex items-center gap-1.5 whitespace-nowrap ${sizeClasses} ${meta.badgeClasses} ${className}`}
+      >
+        <Icon className="w-3 h-3 shrink-0" strokeWidth={2.2} />
+        <span>{showEnglish ? `${meta.labelEn} (${meta.labelAr})` : meta.labelAr}</span>
+      </span>
+    );
+  }
+
   const map = type === 'mastery' ? MASTERY_CONFIG : EXECUTION_CONFIG;
   const fallbackKey = type === 'mastery' ? 'unverified' : 'not_started';
   const cfg = map[status] || map[fallbackKey];
   const Icon = cfg.icon;
-
-  const sizeClasses =
-    size === 'md' ? 'px-3 py-1 text-xs rounded-lg' : 'px-2.5 py-0.5 text-[11px] rounded-md';
 
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap ${sizeClasses} ${cfg.classes} ${className}`}>

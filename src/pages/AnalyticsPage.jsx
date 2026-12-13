@@ -33,6 +33,7 @@ const CONFIDENCE_CLASS = {
 
 export function AnalyticsPage({
   appState,
+  canonical,
   metrics,
   forecast,
   allTopics = [],
@@ -163,24 +164,24 @@ export function AnalyticsPage({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-extrabold text-slate-900">
-              صفوف التقدّم المختصرة للموديولات
+              صفوف التقدّم المختصرة للموديولات (Canonical)
             </h2>
             <p className="text-xs text-slate-500">
-              مقارنة التنفيذ بالإتقان عبر الموديولات السبعة (بدون شطب للنصوص المكتملة)
+              الإنجاز الرسمي المعتمد مقابل نسبة الدراسة عبر الموديولات السبعة ({canonical?.available ? 'قراءة فقط من progress.json' : 'في انتظار المزامنة'})
             </p>
           </div>
           <Link
             to="/roadmap"
             className="text-xs font-bold text-blue-600 hover:underline inline-flex items-center gap-1"
           >
-            <span>تحديث المهام</span>
+            <span>عرض المسار</span>
             <ArrowLeft className="w-3.5 h-3.5" />
           </Link>
         </div>
 
         <div className="space-y-2.5">
           {(metrics.moduleStats || []).map((mod) => {
-            const isComplete = mod.executionPct >= 100;
+            const isComplete = mod.canonicalStatus === 'Completed' || mod.masteryPct >= 100;
             const modForecast = forecast.moduleBreakdown?.find((m) => m.id === mod.id);
 
             return (
@@ -202,7 +203,7 @@ export function AnalyticsPage({
                         {mod.title}
                       </div>
                       <div className="text-[11px] text-slate-500 font-mono mt-0.5">
-                        {mod.doneSubtasks}/{mod.totalSubtasks} مهمة • الإتقان {mod.masteryPct}%
+                        {mod.doneSubtasks}/{mod.totalSubtasks} قسم معتمد • Studied {mod.studiedPct || 0}%
                         {modForecast && modForecast.adaptiveExpectedHours > 0
                           ? ` • متبقي ${Math.max(0, modForecast.remainingHours ?? modForecast.adaptiveExpectedHours)} ساعة (حوالي ${Math.max(0, modForecast.remainingMonths ?? 0)} شهر)`
                           : ''}
@@ -211,16 +212,10 @@ export function AnalyticsPage({
                   </div>
 
                   <div className="flex items-center gap-3 md:w-72 shrink-0">
-                    <ProgressBar value={mod.executionPct} size="sm" className="flex-1" />
+                    <ProgressBar value={mod.masteryPct} size="sm" className="flex-1" />
                     <StatusBadge
-                      status={
-                        isComplete
-                          ? 'completed'
-                          : mod.executionPct > 0
-                          ? 'in_progress'
-                          : 'not_started'
-                      }
-                      type="execution"
+                      status={mod.canonicalStatus || 'Not Started'}
+                      type="canonical"
                     />
                   </div>
                 </div>

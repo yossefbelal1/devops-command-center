@@ -21,8 +21,8 @@ export const HIVEBOX_DATA = {
       { id: 'done', title: 'Done', subtitle: 'مكتمل ومدمج عبر PR' }
     ],
     defaultPhaseColumn: {
-      'hb-1': 'in_progress',
-      'hb-2': 'in_progress',
+      'hb-1': 'todo',
+      'hb-2': 'todo',
       'hb-3': 'todo',
       'hb-4': 'todo',
       'hb-5': 'todo',
@@ -35,7 +35,7 @@ export const HIVEBOX_DATA = {
       phase: 1,
       moduleRef: 'Module 1: Welcome to the DevOps World',
       title: 'Phase 1: Kickoff & Preparation',
-      status: 'in_progress',
+      status: 'pending',
       effortBreakdown: { videoPct: 20, labPct: 30, codingPct: 25, troubleshootingPct: 25 },
       dependencies: ['لا يوجد (نقطة البداية)'],
       purpose:
@@ -84,7 +84,7 @@ git checkout -b feat/phase-2-basic-api
           details: 'التحقق من إتاحة المستودع العام وربطه محلياً بـ Git',
           hint: 'تحقق من الربط عبر git remote -v وتأكد أن المستودع Public وليس Private.',
           estimatedHours: 1,
-          done: true,
+          done: false,
           optional: false
         },
         {
@@ -93,7 +93,7 @@ git checkout -b feat/phase-2-basic-api
           details: 'توثيق الهدف وروابط openSenseMap والمراحل',
           hint: 'اجعل في README قسماً لجدول المراحل وأوامر التشغيل السريع ليقرأه أي مهندس خلال دقيقة.',
           estimatedHours: 1,
-          done: true,
+          done: false,
           optional: false
         },
         {
@@ -102,7 +102,7 @@ git checkout -b feat/phase-2-basic-api
           details: 'توزيع المهام على أعمدة اللوحة',
           hint: 'اربط بطاقات Kanban بالـ Issues والـ Pull Requests لتتحرك تلقائياً عند الدمج.',
           estimatedHours: 1,
-          done: true,
+          done: false,
           optional: false
         },
         {
@@ -119,9 +119,9 @@ git checkout -b feat/phase-2-basic-api
     {
       id: 'hb-2',
       phase: 2,
-      moduleRef: 'Module 2: Basics - DevOps Core (محطتك القادمة فوراً)',
+      moduleRef: 'Module 2: Basics - DevOps Core',
       title: 'Phase 2: Basic API & Container (v0.0.1)',
-      status: 'in_progress',
+      status: 'pending',
       effortBreakdown: { videoPct: 15, labPct: 30, codingPct: 35, troubleshootingPct: 20 },
       dependencies: ['Phase 1 مكتمل', 'إنهاء Python Corey Schafer الـ 6 + لابات Bash'],
       purpose:

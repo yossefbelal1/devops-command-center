@@ -12,15 +12,13 @@ import {
   saveAppState,
   resetAppState,
   pushServerState,
+  fetchCanonicalProgress,
   getLastSyncMeta,
-  updateTaskProgress,
-  normalizeExecutionStatus,
-  toLegacyTopicStatus,
-  getTopicsNeedingReview,
   buildExportBackup,
   previewBackupFile,
   restoreFromBackup
 } from '../services/storage';
+import { adaptCanonicalProgress } from '../services/canonicalProgressAdapter';
 import {
   computeAdaptiveForecast,
   rebuildForecastModelFromSessions,
@@ -48,6 +46,8 @@ export default function App() {
   const [hydrated, setHydrated] = useState(false);
   const [syncStatus, setSyncStatus] = useState('offline');
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
+  const [canonicalEnvelope, setCanonicalEnvelope] = useState(null);
+  const [canonicalLoading, setCanonicalLoading] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
   const isFirstSaveRef = useRef(true);
   const syncTimerRef = useRef(null);
@@ -58,6 +58,40 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
+
+  // Fetch read-only canonical progress from /api/canonical-progress
+  const loadCanonical = useCallback(async ({ refresh = false } = {}) => {
+    setCanonicalLoading(true);
+    try {
+      const envelope = await fetchCanonicalProgress({ refresh });
+      setCanonicalEnvelope(envelope);
+      return envelope;
+    } finally {
+      setCanonicalLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setCanonicalLoading(true);
+    fetchCanonicalProgress({ refresh: false })
+      .then((envelope) => {
+        if (!active) return;
+        setCanonicalEnvelope(envelope);
+        setCanonicalLoading(false);
+      })
+      .catch(() => {
+        if (active) setCanonicalLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const canonical = useMemo(
+    () => adaptCanonicalProgress(canonicalEnvelope),
+    [canonicalEnvelope]
+  );
 
   // Hydrate from IndexedDB + silent server reconciliation (/api/state)
   useEffect(() => {
@@ -150,152 +184,121 @@ export default function App() {
     }
   }, []);
 
-  // Flattened topics list for timer, dashboard, and selectors
+  // Flattened topics list for timer, dashboard, and selectors (canonical read-only status)
   const allTopics = useMemo(
     () =>
       ROADMAP_MODULES.flatMap((mod) =>
-        (mod.topics || []).map((t) => ({
-          ...t,
-          moduleId: mod.id,
-          moduleNumber: mod.number,
-          moduleTitle: mod.title,
-          status:
-            appState.topicProgress?.[t.id]?.executionStatus ??
-            appState.topicStatus?.[t.id] ??
-            t.defaultStatus
-        }))
+        (mod.topics || []).map((t) => {
+          const canonEntry = canonical.available ? canonical.topicStatusMap?.[t.id] : null;
+          return {
+            ...t,
+            moduleId: mod.id,
+            moduleNumber: mod.number,
+            moduleTitle: mod.title,
+            canonicalStatus: canonEntry?.status || 'Not Started',
+            canonicalMeta: canonEntry || null,
+            status: canonEntry?.statusMeta?.executionStatus || 'not_started'
+          };
+        })
       ),
-    [appState.topicProgress, appState.topicStatus]
+    [canonical]
   );
 
-  // Global execution, mastery, and HiveBox metrics
+  // Global metrics derived strictly from read-only canonical progress (zero hardcoded fake completions)
   const metrics = useMemo(() => {
-    let totalSubtasks = 0;
-    let doneSubtasks = 0;
     let totalHours = 0;
     let doneHours = 0;
     let totalTopics = 0;
     let completedTopics = 0;
-    let masteredTopics = 0;
-    let practicedTopics = 0;
 
     const moduleStats = ROADMAP_MODULES.map((mod) => {
-      let modSubTotal = 0;
-      let modSubDone = 0;
-      let modTopicCount = 0;
-      let modMasteryPoints = 0;
+      const modCanon = canonical.available ? canonical.modulesById?.[mod.id] : null;
+      const modTopicCount = (mod.topics || []).length;
 
       (mod.topics || []).forEach((t) => {
         totalTopics++;
-        modTopicCount++;
-        totalHours += Number(t.hours) || 0;
-
-        let tDoneCount = 0;
-        (t.subtasks || []).forEach((s) => {
-          totalSubtasks++;
-          modSubTotal++;
-          const isDone =
-            appState.subtasks?.[s.id] !== undefined ? appState.subtasks[s.id] : s.done;
-          if (isDone) {
-            doneSubtasks++;
-            modSubDone++;
-            tDoneCount++;
+        const hrs = Number(t.hours) || 0;
+        totalHours += hrs;
+        const tCanon = canonical.available ? canonical.topicStatusMap?.[t.id] : null;
+        if (tCanon) {
+          if (tCanon.applicable === false || tCanon.statusMeta?.isComplete) {
+            completedTopics++;
+            doneHours += hrs;
+          } else if (tCanon.completionRatio > 0) {
+            doneHours += Math.round(hrs * tCanon.completionRatio);
           }
-        });
-
-        const tRatio = t.subtasks?.length > 0 ? tDoneCount / t.subtasks.length : 0;
-        const explicitExec = normalizeExecutionStatus(
-          appState.topicProgress?.[t.id]?.executionStatus ??
-            appState.topicStatus?.[t.id] ??
-            t.defaultStatus
-        );
-        if (explicitExec === 'completed') {
-          completedTopics++;
-          doneHours += Number(t.hours) || 0;
-        } else {
-          doneHours += Math.round((Number(t.hours) || 0) * tRatio);
-        }
-
-        const explicitMastery =
-          appState.topicProgress?.[t.id]?.masteryStatus ||
-          (explicitExec === 'completed' ? 'practiced' : 'unverified');
-        if (explicitMastery === 'mastered') {
-          masteredTopics++;
-          modMasteryPoints += 1;
-        } else if (explicitMastery === 'practiced') {
-          practicedTopics++;
-          modMasteryPoints += 0.5;
         }
       });
 
-      const executionPct = modSubTotal > 0 ? Math.round((modSubDone / modSubTotal) * 100) : 0;
-      const masteryPct =
-        modTopicCount > 0 ? Math.round((modMasteryPoints / modTopicCount) * 100) : 0;
+      const secSum = modCanon?.sectionSummary;
+      const executionPct = secSum ? secSum.studiedPct : 0;
+      const masteryPct = secSum ? secSum.strictPct : 0;
 
       return {
         id: mod.id,
         number: mod.number,
         title: mod.title,
         shortLabel: `M${mod.number}`,
+        canonicalStatus: modCanon?.status || 'Not Started',
         executionPct,
         masteryPct,
-        doneSubtasks: modSubDone,
-        totalSubtasks: modSubTotal
+        strictPct: masteryPct,
+        studiedPct: executionPct,
+        doneSubtasks: secSum ? secSum.completed : 0,
+        totalSubtasks: secSum ? secSum.total : 0,
+        studiedSections: secSum ? secSum.studied : 0,
+        subtopicCoverage: modCanon?.subtopicCoverage || { checked: 0, total: 0, pct: 0 },
+        modTopicCount
       };
     });
 
-    let hbTotal = 0;
-    let hbDone = 0;
-    (HIVEBOX_DATA.phases || []).forEach((p) => {
-      (p.deliverables || []).forEach((d) => {
-        hbTotal++;
-        const checked =
-          appState.hivebox?.[d.id] !== undefined ? appState.hivebox[d.id] : d.done;
-        if (checked) hbDone++;
-      });
-    });
-
-    const overallPct = totalSubtasks > 0 ? Math.round((doneSubtasks / totalSubtasks) * 100) : 0;
-    const masteryScore = masteredTopics + practicedTopics * 0.5;
-    const masteryPct = totalTopics > 0 ? Math.round((masteryScore / totalTopics) * 100) : 0;
+    const overallSec = canonical.available ? canonical.overall : null;
+    const hbSum = canonical.available ? canonical.hivebox?.summary : null;
 
     return {
-      totalSubtasks,
-      doneSubtasks,
-      overallPct,
+      totalSubtasks: overallSec ? overallSec.total : 51,
+      doneSubtasks: overallSec ? overallSec.completed : 0,
+      studiedSections: overallSec ? overallSec.studied : 0,
+      overallPct: overallSec ? overallSec.strictPct : 0,
+      studiedPct: overallSec ? overallSec.studiedPct : 0,
       totalTopics,
       completedTopics,
-      masteredTopics,
-      practicedTopics,
-      masteryPct,
+      masteredTopics: overallSec ? overallSec.completed : 0,
+      practicedTopics: overallSec ? overallSec.studied : 0,
+      masteryPct: overallSec ? overallSec.strictPct : 0,
       totalHours,
       doneHours,
-      hbTotal,
-      hbDone,
-      hbPct: hbTotal > 0 ? Math.round((hbDone / hbTotal) * 100) : 0,
+      hbTotal: hbSum ? hbSum.total : HIVEBOX_DATA.phases.length,
+      hbDone: hbSum ? hbSum.completed : 0,
+      hbPct: hbSum ? hbSum.strictPct : 0,
       moduleStats
     };
-  }, [appState.subtasks, appState.topicProgress, appState.topicStatus, appState.hivebox]);
+  }, [canonical]);
 
-  // Adaptive forecast model
+  // Adaptive forecast model (canonical completion + local velocity/sessions)
   const forecast = useMemo(
     () =>
       computeAdaptiveForecast({
         modules: ROADMAP_MODULES,
         progress: appState,
+        canonical,
         targetWeeklyHours: appState.targetWeeklyHours || appState.weeklyStudyHours || 7.5,
         studySessions: appState.studySessions
       }),
-    [appState]
+    [appState, canonical]
   );
 
-  // Topics due for 30-day review
-  const topicsDueForReview = useMemo(
-    () => getTopicsNeedingReview(appState.topicProgress || {}),
-    [appState.topicProgress]
-  );
+  // Items marked Needs Review in canonical progress
+  const topicsDueForReview = useMemo(() => {
+    if (!canonical.available) return [];
+    return canonical.items.filter(
+      (i) =>
+        (i.applicable !== false && i.status === 'Needs Review') ||
+        i.governance_note?.status === 'Needs Review'
+    );
+  }, [canonical]);
 
-  // Actions passed to routes
+  // Actions passed to routes (local-only state & canonical refresh; zero fake completion mutators)
   const actions = useMemo(() => {
     const appendLog = (prev, action, entityType, entityId, details) => [
       makeAuditEntry(action, entityType, entityId, details),
@@ -303,166 +306,7 @@ export default function App() {
     ];
 
     return {
-      toggleSubtask: (topic, subtaskId) => {
-        setAppState((prev) => {
-          const currentVal =
-            prev.subtasks?.[subtaskId] !== undefined
-              ? prev.subtasks[subtaskId]
-              : topic.subtasks.find((s) => s.id === subtaskId)?.done || false;
-          const nextVal = !currentVal;
-          const nextSubtasks = { ...prev.subtasks, [subtaskId]: nextVal };
-
-          const allDone = topic.subtasks.every((s) =>
-            nextSubtasks[s.id] !== undefined ? nextSubtasks[s.id] : s.done
-          );
-          const anyDone = topic.subtasks.some((s) =>
-            nextSubtasks[s.id] !== undefined ? nextSubtasks[s.id] : s.done
-          );
-
-          const nextExecution = allDone
-            ? 'completed'
-            : anyDone
-            ? 'in_progress'
-            : 'not_started';
-          if (allDone) fireConfetti();
-
-          const updatedRec = updateTaskProgress(prev.topicProgress?.[topic.id], {
-            topicId: topic.id,
-            executionStatus: nextExecution
-          });
-
-          return {
-            ...prev,
-            subtasks: nextSubtasks,
-            topicStatus: {
-              ...prev.topicStatus,
-              [topic.id]: toLegacyTopicStatus(nextExecution)
-            },
-            topicProgress: {
-              ...prev.topicProgress,
-              [topic.id]: updatedRec
-            },
-            auditLog: appendLog(prev, 'toggle_subtask', 'subtask', subtaskId, {
-              topicId: topic.id,
-              done: nextVal
-            })
-          };
-        });
-      },
-
-      setTopicExecution: (topicId, executionStatus) => {
-        const normExec = normalizeExecutionStatus(executionStatus);
-        setAppState((prev) => {
-          const nextSubtasks = { ...prev.subtasks };
-          if (normExec === 'completed') {
-            const found = allTopics.find((t) => t.id === topicId);
-            found?.subtasks?.forEach((s) => {
-              nextSubtasks[s.id] = true;
-            });
-            fireConfetti();
-          }
-          const updatedRec = updateTaskProgress(prev.topicProgress?.[topicId], {
-            topicId,
-            executionStatus: normExec
-          });
-
-          return {
-            ...prev,
-            subtasks: nextSubtasks,
-            topicStatus: {
-              ...prev.topicStatus,
-              [topicId]: toLegacyTopicStatus(normExec)
-            },
-            topicProgress: {
-              ...prev.topicProgress,
-              [topicId]: updatedRec
-            },
-            auditLog: appendLog(prev, 'set_execution', 'topic', topicId, {
-              executionStatus: normExec
-            })
-          };
-        });
-      },
-
-      setTopicMastery: (topicId, masteryStatus) => {
-        setAppState((prev) => {
-          const existing = prev.topicProgress?.[topicId] || {
-            topicId,
-            executionStatus: prev.topicStatus?.[topicId] || 'not_started'
-          };
-          const updatedRec = updateTaskProgress(existing, {
-            topicId,
-            masteryStatus,
-            markReviewed: masteryStatus !== 'unverified'
-          });
-          if (masteryStatus === 'mastered') fireConfetti();
-
-          return {
-            ...prev,
-            topicProgress: {
-              ...prev.topicProgress,
-              [topicId]: updatedRec
-            },
-            auditLog: appendLog(prev, 'set_mastery', 'topic', topicId, { masteryStatus })
-          };
-        });
-      },
-
-      markTopicReviewed: (topicId) => {
-        setAppState((prev) => {
-          const updatedRec = updateTaskProgress(prev.topicProgress?.[topicId], {
-            topicId,
-            markReviewed: true
-          });
-          return {
-            ...prev,
-            topicProgress: {
-              ...prev.topicProgress,
-              [topicId]: updatedRec
-            },
-            auditLog: appendLog(prev, 'mark_reviewed', 'topic', topicId, null)
-          };
-        });
-      },
-
-      setTopicConfidence: (topicId, confidence) => {
-        const lvl = Math.max(1, Math.min(5, Math.round(Number(confidence) || 3)));
-        setAppState((prev) => {
-          const existing = prev.topicProgress?.[topicId] || {
-            topicId,
-            executionStatus: prev.topicStatus?.[topicId] || 'not_started'
-          };
-          const exec = normalizeExecutionStatus(existing.executionStatus);
-          let nextMastery = existing.masteryStatus || 'unverified';
-          if (lvl >= 4 && exec === 'completed') {
-            nextMastery = 'mastered';
-          } else if (lvl >= 3 && nextMastery === 'unverified') {
-            nextMastery = 'practiced';
-          }
-
-          const updatedRec = updateTaskProgress(existing, {
-            topicId,
-            confidence: lvl,
-            masteryStatus: nextMastery,
-            markReviewed: lvl >= 3
-          });
-          if (nextMastery === 'mastered' && existing.masteryStatus !== 'mastered') {
-            fireConfetti();
-          }
-
-          return {
-            ...prev,
-            topicProgress: {
-              ...prev.topicProgress,
-              [topicId]: updatedRec
-            },
-            auditLog: appendLog(prev, 'set_confidence', 'topic', topicId, {
-              confidence: lvl,
-              masteryStatus: nextMastery
-            })
-          };
-        });
-      },
+      refreshCanonicalProgress: () => loadCanonical({ refresh: true }),
 
       saveQuizAttempt: (moduleId, questionId, { selectedIndex = null, isCorrect = false, revealed = false, timeSpentSec = 0 } = {}) => {
         setAppState((prev) => {
@@ -553,61 +397,11 @@ export default function App() {
         });
       },
 
-      toggleCapstone: (itemId) => {
-        setAppState((prev) => {
-          const current = Boolean(prev.hivebox?.[itemId]);
-          const next = !current;
-          if (next) fireConfetti();
-          return {
-            ...prev,
-            hivebox: { ...prev.hivebox, [itemId]: next },
-            auditLog: appendLog(prev, 'toggle_capstone', 'capstone', itemId, { done: next })
-          };
-        });
-      },
-
-      setHiveboxColumn: (phaseId, columnId) => {
+      saveTopicNote: (topicId, noteText) => {
         setAppState((prev) => ({
           ...prev,
-          hiveboxColumns: { ...(prev.hiveboxColumns || {}), [phaseId]: columnId },
-          auditLog: appendLog(prev, 'move_hivebox_kanban', 'hivebox', phaseId, { columnId })
+          topicNotes: { ...prev.topicNotes, [topicId]: noteText }
         }));
-      },
-
-      saveTopicNote: (topicId, noteText) => {
-        setAppState((prev) => {
-          const updatedRec = updateTaskProgress(prev.topicProgress?.[topicId], {
-            topicId,
-            note: noteText
-          });
-          return {
-            ...prev,
-            topicNotes: { ...prev.topicNotes, [topicId]: noteText },
-            topicProgress: {
-              ...prev.topicProgress,
-              [topicId]: updatedRec
-            }
-          };
-        });
-      },
-
-      toggleHivebox: (delId) => {
-        setAppState((prev) => {
-          let defaultDone = false;
-          (HIVEBOX_DATA.phases || []).forEach((p) => {
-            const found = p.deliverables.find((d) => d.id === delId);
-            if (found) defaultDone = Boolean(found.done);
-          });
-          const current =
-            prev.hivebox?.[delId] !== undefined ? prev.hivebox[delId] : defaultDone;
-          const next = !current;
-          if (next) fireConfetti();
-          return {
-            ...prev,
-            hivebox: { ...prev.hivebox, [delId]: next },
-            auditLog: appendLog(prev, 'toggle_hivebox', 'hivebox', delId, { done: next })
-          };
-        });
       },
 
       toggleAudit: (auditId) => {
@@ -911,7 +705,7 @@ export default function App() {
         return next;
       }
     };
-  }, [allTopics, appState, fireConfetti]);
+  }, [fireConfetti, loadCanonical]);
 
   const searchData = useMemo(
     () => ({
@@ -966,6 +760,8 @@ export default function App() {
         ) : (
           <AppRoutes
             appState={appState}
+            canonical={canonical}
+            canonicalLoading={canonicalLoading}
             metrics={metrics}
             forecast={forecast}
             allTopics={allTopics}

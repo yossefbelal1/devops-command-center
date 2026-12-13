@@ -17,8 +17,6 @@ export const ROADMAP_META = {
       desc: 'منصة SaaS لتبادل الإعلانات على تليجرام (Python asyncio, Telethon, Multiple Workers, PostgreSQL, Docker)'
     }
   ],
-  currentModuleId: 'module-2',
-  currentTopicId: 'm2-5',
   pace: '7.5 ساعة أسبوعياً (1.5 ساعة × 5 أيام = ~32.5 ساعة شهرياً)',
   timelineRange: 'ديسمبر 2026 – يوليو 2027 (~7.9 شهور)',
   totalEstimatedHours: 320,
@@ -34,7 +32,7 @@ export const ROADMAP_MODULES = [
   {
     id: 'module-1',
     number: '01',
-    badge: 'مكتمل 100%',
+    badge: 'Foundations',
     title: 'Welcome to the DevOps World',
     subtitle: 'SDLC، Agile vs DevOps vs DevSecOps، مبدأ Shift-Left، و 12-Factor App Intro + HiveBox Phase 1.',
     monthRange: 'مكتمل مسبقاً',
@@ -54,7 +52,7 @@ export const ROADMAP_MODULES = [
         estimatedMinutes: 480,
         category: 'Video / Reading',
         difficulty: 'Easy',
-        defaultStatus: 'done',
+        defaultStatus: 'pending',
         effortBreakdown: { videoPct: 45, labPct: 20, codingPct: 15, troubleshootingPct: 20 },
         tags: ['SDLC', 'Agile', 'DevSecOps', '12-Factor'],
         objectives: [
@@ -95,7 +93,7 @@ Plan (Kanban) -> Code (Feature Branch + PR) -> Build (Docker)
             details: 'تحديد مدخلات ومخرجات كل مرحلة ومكان تدخل الأتمتة لتقليل الأخطاء اليدوية',
             hint: 'ارسم المراحل السبع وحدد عند كل مرحلة أداة واحدة تمثلها في مشروع HiveBox.',
             estimatedHours: 2,
-            done: true
+            done: false
           },
           {
             id: 'm1-1-s2',
@@ -103,7 +101,7 @@ Plan (Kanban) -> Code (Feature Branch + PR) -> Build (Docker)
             details: 'مقارنة دورة التطوير في Agile مع التسليم المستمر والأمان المبكر في DevSecOps',
             hint: 'تذكّر: Agile يربط المطور بالمنتج، بينما DevOps يربط التطوير بالتشغيل، وDevSecOps يقدّم الأمان لمرحلة الكود.',
             estimatedHours: 2,
-            done: true
+            done: false
           },
           {
             id: 'm1-1-s3',
@@ -111,7 +109,7 @@ Plan (Kanban) -> Code (Feature Branch + PR) -> Build (Docker)
             details: 'مراجعة مبادئ فصل الإعدادات عن الكود (Config) وبناء خدمات Stateless',
             hint: 'ركز على العامل 3 (Store config in the environment) والعامل 6 (Stateless processes).',
             estimatedHours: 2,
-            done: true
+            done: false
           },
           {
             id: 'm1-1-s4',
@@ -119,7 +117,7 @@ Plan (Kanban) -> Code (Feature Branch + PR) -> Build (Docker)
             details: 'توثيق Deployment Frequency و Lead Time for Changes و Change Failure Rate و MTTR',
             hint: 'اربط كل مقياس DORA بتحسين عملي في Pipeline مثل تقليل وقت الاختبار أو التراجع السريع.',
             estimatedHours: 2,
-            done: true
+            done: false
           }
         ]
       },
@@ -131,7 +129,7 @@ Plan (Kanban) -> Code (Feature Branch + PR) -> Build (Docker)
         estimatedMinutes: 240,
         category: 'Quiz',
         difficulty: 'Easy',
-        defaultStatus: 'done',
+        defaultStatus: 'pending',
         effortBreakdown: { videoPct: 20, labPct: 20, codingPct: 20, troubleshootingPct: 40 },
         tags: ['Interview Quiz', 'Foundations'],
         objectives: ['اختبار استيعاب المفاهيم النظرية للموديول الأول عبر أسئلة المقابلات.'],
@@ -159,7 +157,7 @@ Plan (Kanban) -> Code (Feature Branch + PR) -> Build (Docker)
             details: 'حل جميع أسئلة الفهم والتطبيق الخاصة بمفاهيم SDLC و DevOps',
             hint: 'استهدف 15/15 في صفحة الكويزات بدون الاعتماد على Reveal Answer.',
             estimatedHours: 1,
-            done: true
+            done: false
           },
           {
             id: 'm1-2-s2',
@@ -167,7 +165,7 @@ Plan (Kanban) -> Code (Feature Branch + PR) -> Build (Docker)
             details: 'كتابة إجابات مركزة بصيغة مقابلات العمل التقنية',
             hint: 'اذكر أين تنتهي الأتمتة في كل نوع ومتى نحتاج موافقة بشرية.',
             estimatedHours: 1,
-            done: true
+            done: false
           },
           {
             id: 'm1-2-s3',
@@ -175,7 +173,7 @@ Plan (Kanban) -> Code (Feature Branch + PR) -> Build (Docker)
             details: 'ربط الفحوصات المبكرة بسرعة الاستعادة وتقليل الأعطال',
             hint: 'احسب أثر اكتشاف ثغرة في الـ PR مقابل اكتشافها بعد النشر في الإنتاج.',
             estimatedHours: 1,
-            done: true
+            done: false
           },
           {
             id: 'm1-2-s4',
@@ -183,7 +181,7 @@ Plan (Kanban) -> Code (Feature Branch + PR) -> Build (Docker)
             details: 'تجهيز قائمة تحقق لمواءمة الخدمة القادمة مع العوامل الـ 12',
             hint: 'تحقق من التوافق بين Dev و Prod في HiveBox منذ البداية.',
             estimatedHours: 1,
-            done: true
+            done: false
           }
         ]
       },
@@ -195,7 +193,7 @@ Plan (Kanban) -> Code (Feature Branch + PR) -> Build (Docker)
         estimatedMinutes: 480,
         category: 'Project Delivery',
         difficulty: 'Easy',
-        defaultStatus: 'done',
+        defaultStatus: 'pending',
         effortBreakdown: { videoPct: 15, labPct: 35, codingPct: 25, troubleshootingPct: 25 },
         tags: ['HiveBox', 'GitHub', 'Kanban'],
         objectives: [
@@ -229,7 +227,7 @@ git remote -v
             details: 'تهيئة المستودع العام وإضافة ملف الترخيص و .gitignore مناسب لبايثون',
             hint: 'تأكد عبر git remote -v أن المستودع مربوط بحسابك yossefbelal1.',
             estimatedHours: 2,
-            done: true
+            done: false
           },
           {
             id: 'm1-3-s2',
@@ -237,7 +235,7 @@ git remote -v
             details: 'شرح هدف الخدمة التراكمي وأقسام المشروع الستة',
             hint: 'أضف رابط المواصفات الرسمية لمشروع HiveBox في أعلى README.',
             estimatedHours: 2,
-            done: true
+            done: false
           },
           {
             id: 'm1-3-s3',
@@ -245,7 +243,7 @@ git remote -v
             details: 'إعداد الأعمدة وربط مهام المشروع ببطاقات واضحة',
             hint: 'اجعل كل Phase بطاقة مستقلة مع قائمة مهام واضحة بداخلها.',
             estimatedHours: 2,
-            done: true
+            done: false
           },
           {
             id: 'm1-3-s4',
@@ -253,7 +251,7 @@ git remote -v
             details: 'توثيق قواعد المساهمة وعدم الدفع المباشر على الفرع الرئيسي',
             hint: 'تعود على git checkout -b feat/... في كل تعديل حتى لو كنت تعمل بمفردك.',
             estimatedHours: 2,
-            done: true
+            done: false
           }
         ]
       }
@@ -263,7 +261,7 @@ git remote -v
   {
     id: 'module-2',
     number: '02',
-    badge: 'المحطة الحالية • قيد التنفيذ',
+    badge: 'DevOps Core',
     title: 'Basics — DevOps Core',
     subtitle: 'Linux & Git & Docker Core منتهية — التركيز الحالي على أدوات Python الـ 6 + لابات KodeKloud + Bash + HiveBox Phase 2.',
     monthRange: 'ديسمبر 2026 (الشهر 1)',
@@ -283,7 +281,7 @@ git remote -v
         estimatedMinutes: 960,
         category: 'Hands-on Lab',
         difficulty: 'Medium',
-        defaultStatus: 'done',
+        defaultStatus: 'pending',
         effortBreakdown: { videoPct: 25, labPct: 35, codingPct: 10, troubleshootingPct: 30 },
         tags: ['Linux', 'RHEL', 'Networking'],
         objectives: [
@@ -322,7 +320,7 @@ dig +short opensensemap.org && curl -I https://api.opensensemap.org/boxes`,
             details: 'إتقان الصلاحيات chmod/chown وإدارة الخدمات systemd والسجلات والتخزين',
             hint: 'استخدم journalctl -xeu <service> لقراءة آخر سبب لفشل أي خدمة systemd.',
             estimatedHours: 4,
-            done: true
+            done: false
           },
           {
             id: 'm2-1-s2',
@@ -330,7 +328,7 @@ dig +short opensensemap.org && curl -I https://api.opensensemap.org/boxes`,
             details: 'فهم CIDR و NAT و DNS Resolution وحل مشاكل الاتصال عبر ss و dig',
             hint: 'للتأكد أن المنفذ يستمع على كل الواجهات استخدم ss -tulpn وليس netstat القديم.',
             estimatedHours: 4,
-            done: true
+            done: false
           },
           {
             id: 'm2-1-s3',
@@ -338,7 +336,7 @@ dig +short opensensemap.org && curl -I https://api.opensensemap.org/boxes`,
             details: 'تهيئة بيئة التطوير على RedHatLap مع SSH ومفاتيح GitHub',
             hint: 'تحقق من الإصدار عبر python3 --version && whoami && id.',
             estimatedHours: 4,
-            done: true
+            done: false
           },
           {
             id: 'm2-1-s4',
@@ -346,7 +344,7 @@ dig +short opensensemap.org && curl -I https://api.opensensemap.org/boxes`,
             details: 'إصلاح سيناريوهات تعطل خدمات ومنافذ وأذونات ملفات بدون واجهة رسومية',
             hint: 'ابدأ دائماً بفحص: هل العملية تعمل؟ هل المنفذ مفتوح؟ هل الجدار الناري يسمح؟',
             estimatedHours: 4,
-            done: true
+            done: false
           }
         ]
       },
@@ -358,7 +356,7 @@ dig +short opensensemap.org && curl -I https://api.opensensemap.org/boxes`,
         estimatedMinutes: 420,
         category: 'Hands-on Lab',
         difficulty: 'Easy',
-        defaultStatus: 'done',
+        defaultStatus: 'pending',
         effortBreakdown: { videoPct: 20, labPct: 35, codingPct: 25, troubleshootingPct: 20 },
         tags: ['Git', 'GitHub', 'Conventional Commits'],
         objectives: [
@@ -391,7 +389,7 @@ git push -u origin feat/hivebox-version`,
             details: 'ضبط user.name و user.email و SSH authentication مع GitHub',
             hint: 'اختبر اتصال SSH بـ ssh -T git@github.com للتأكد من إعداد المفتاح.',
             estimatedHours: 2,
-            done: true
+            done: false
           },
           {
             id: 'm2-2-s2',
@@ -399,7 +397,7 @@ git push -u origin feat/hivebox-version`,
             details: 'إنشاء فروع مخصصة ودمجها عبر Pull Requests نظيفة',
             hint: 'اجعل العنوان بصيغة feat(scope): description لسهولة توليد سجل الإصدارات لاحقاً.',
             estimatedHours: 2,
-            done: true
+            done: false
           },
           {
             id: 'm2-2-s3',
@@ -407,7 +405,7 @@ git push -u origin feat/hivebox-version`,
             details: 'التعامل الآمن مع التعديلات المتعارضة داخل VS Code والطرفية',
             hint: 'قبل فتح PR، حدّث فرعك عبر git pull --rebase origin main لتفادي تعارضات متأخرة.',
             estimatedHours: 1.5,
-            done: true
+            done: false
           },
           {
             id: 'm2-2-s4',
@@ -415,7 +413,7 @@ git push -u origin feat/hivebox-version`,
             details: 'منع تسرب الملفات المؤقتة وبيئات venv والأسرار للمستودع',
             hint: 'شغّل git status && git diff --staged قبل أي git commit.',
             estimatedHours: 1.5,
-            done: true
+            done: false
           }
         ]
       },
@@ -427,7 +425,7 @@ git push -u origin feat/hivebox-version`,
         estimatedMinutes: 720,
         category: 'Hands-on Lab',
         difficulty: 'Medium',
-        defaultStatus: 'done',
+        defaultStatus: 'pending',
         effortBreakdown: { videoPct: 25, labPct: 35, codingPct: 20, troubleshootingPct: 20 },
         tags: ['Docker 29.9.3', 'Containers'],
         objectives: [
@@ -463,7 +461,7 @@ docker logs -f myapp`,
             details: 'استيعاب الطبقات (Layers) وأوامر FROM و WORKDIR و COPY و RUN و CMD',
             hint: 'تذكّر: Image قالب للقراءة فقط، وContainer نسخة قيد التشغيل فوقها طبقة كتابة.',
             estimatedHours: 3,
-            done: true
+            done: false
           },
           {
             id: 'm2-3-s2',
@@ -471,7 +469,7 @@ docker logs -f myapp`,
             details: 'ربط المنافذ -p وتمرير المتغيرات -e وتشغيل الحاويات بمستخدم yossef',
             hint: 'تحقق أن التابع للمستخدم يعمل عبر docker ps بدون sudo بعد تسجيل الخروج والدخول.',
             estimatedHours: 3,
-            done: true
+            done: false
           },
           {
             id: 'm2-3-s3',
@@ -479,7 +477,7 @@ docker logs -f myapp`,
             details: 'ربط حاويات التطبيق وقاعدة البيانات عبر شبكات Compose المعزولة',
             hint: 'داخل Compose تتواصل الحاويات باسم الخدمة في YAML وليس عبر localhost.',
             estimatedHours: 3,
-            done: true
+            done: false
           },
           {
             id: 'm2-3-s4',
@@ -487,7 +485,7 @@ docker logs -f myapp`,
             details: 'متابعة السجلات والدخول للطرفية داخل الحاوية لتشخيص الأعطال',
             hint: 'استخدم docker exec -it <container> sh لفحص المتغيرات والشبكة من الداخل.',
             estimatedHours: 3,
-            done: true
+            done: false
           }
         ]
       },
@@ -499,7 +497,7 @@ docker logs -f myapp`,
         estimatedMinutes: 600,
         category: 'Video / Reading',
         difficulty: 'Easy',
-        defaultStatus: 'done',
+        defaultStatus: 'pending',
         effortBreakdown: { videoPct: 40, labPct: 20, codingPct: 25, troubleshootingPct: 15 },
         tags: ['Python', 'CS50P', 'Theory Done'],
         objectives: ['إتقان أساسيات بايثون النظرية قبل التطبيق العملي للأتمتة والـ APIs.'],
@@ -529,7 +527,7 @@ docker logs -f myapp`,
             details: 'تغطية المتغيرات والشروط والحلقات والدوال والقواميس والملفات والاختبارات',
             hint: 'لا تعد لمشاهدة الفيديوهات النظرية هنا؛ ركّز الآن على تطبيقها في 2.5.',
             estimatedHours: 2.5,
-            done: true
+            done: false
           },
           {
             id: 'm2-4-s2',
@@ -537,7 +535,7 @@ docker logs -f myapp`,
             details: 'تحويل بيانات JSON المعقدة إلى مخرجات نظيفة لسكربتات الـ DevOps',
             hint: 'استخدم dict.get("key", default) لتجنب KeyError عند معالجة استجابات APIs.',
             estimatedHours: 2.5,
-            done: true
+            done: false
           },
           {
             id: 'm2-4-s3',
@@ -545,7 +543,7 @@ docker logs -f myapp`,
             details: 'ضمان عدم توقف السكربتات المفاجئ وإغلاق الملفات تلقائياً',
             hint: 'استعمل دائماً with open(..., encoding="utf-8") لتجنب اختلافات الترميز.',
             estimatedHours: 2.5,
-            done: true
+            done: false
           },
           {
             id: 'm2-4-s4',
@@ -553,7 +551,7 @@ docker logs -f myapp`,
             details: 'اختبار الدوال المستقلة قبل الانتقال إلى مكتبات DevOps العملية',
             hint: 'افصل حساب المنطق في دوال pure تعيد قيمة ليسهل اختبارها مباشرة.',
             estimatedHours: 2.5,
-            done: true
+            done: false
           }
         ]
       },
@@ -565,7 +563,7 @@ docker logs -f myapp`,
         estimatedMinutes: 720,
         category: 'Coding',
         difficulty: 'Medium',
-        defaultStatus: 'in_progress',
+        defaultStatus: 'pending',
         effortBreakdown: { videoPct: 25, labPct: 30, codingPct: 25, troubleshootingPct: 20 },
         tags: ['Current Focus', 'Corey Schafer', 'KodeKloud', 'FastAPI'],
         objectives: [
@@ -657,7 +655,7 @@ subprocess.run(["docker", "ps"], check=True)`,
         estimatedMinutes: 480,
         category: 'Hands-on Lab',
         difficulty: 'Medium',
-        defaultStatus: 'in_progress',
+        defaultStatus: 'pending',
         effortBreakdown: { videoPct: 15, labPct: 40, codingPct: 25, troubleshootingPct: 20 },
         tags: ['Bash', 'Shell', 'KodeKloud Labs', 'Mostafa Magdy'],
         objectives: [
@@ -695,7 +693,7 @@ echo "$OUTPUT" | grep -q "v0.0.1" && echo "OK: $OUTPUT"`,
             details: 'ترسيخ رموز الخروج exit codes ومعالجة الإشارات',
             hint: 'تذكّر: $? يحمل رمز خروج آخر أمر منفذ؛ 0 يعني نجاح وغير ذلك يعني فشلاً.',
             estimatedHours: 0.5,
-            done: true
+            done: false
           },
           {
             id: 'm2-6-s2',
@@ -1486,7 +1484,7 @@ Client -> Ingress -> FastAPI -> Valkey Cache (TTL 5m)
             details: 'الأساسيات الأولى لمعمارية الأنظمة الموزعة',
             hint: 'لا تعد لدراسة Module 1؛ ابدأ مباشرة من Module 2.',
             estimatedHours: 1,
-            done: true
+            done: false
           },
           {
             id: 'm4-5-s2',

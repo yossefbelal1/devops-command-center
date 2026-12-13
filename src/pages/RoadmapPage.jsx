@@ -2,13 +2,9 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
-  ArrowLeft,
   ArrowRight,
-  Award,
   BookOpen,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Clock,
   Code2,
   ExternalLink,
@@ -16,35 +12,34 @@ import {
   Layers,
   Lock,
   Play,
-  RefreshCw,
   Save,
-  Star,
+  ShieldAlert,
   Target,
   Wrench
 } from 'lucide-react';
 import {
-  ROADMAP_META,
   ROADMAP_MODULES,
   POST_ROADMAP_BONUS_TRACK
 } from '../data/roadmapData';
-import {
-  normalizeExecutionStatus,
-  needsReview,
-  getDaysSinceReview
-} from '../services/storage';
 import { computeAdaptiveForecast } from '../services/adaptiveForecast';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { StatusBadge } from '../components/ui/StatusBadge';
+import { CanonicalSyncBanner } from '../components/ui/CanonicalSyncBanner';
 import { TimelineStepList } from '../components/ui/TimelineStepList';
 
-export function RoadmapPage({ appState, forecast: forecastProp, actions }) {
+export function RoadmapPage({
+  appState,
+  canonical,
+  canonicalLoading = false,
+  forecast: forecastProp,
+  actions
+}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialModule = searchParams.get('module');
   const initialTopic = searchParams.get('topic');
 
   const [selectedModuleId, setSelectedModuleId] = useState(initialModule);
   const [openTopics, setOpenTopics] = useState(() => ({
-    'm2-5': true,
     ...(initialTopic ? { [initialTopic]: true } : {})
   }));
   const [filter, setFilter] = useState('all');
@@ -57,10 +52,11 @@ export function RoadmapPage({ appState, forecast: forecastProp, actions }) {
       computeAdaptiveForecast({
         modules: ROADMAP_MODULES,
         progress: appState,
+        canonical,
         targetWeeklyHours: appState.targetWeeklyHours || appState.weeklyStudyHours || 7.5,
         studySessions: appState.studySessions
       }),
-    [forecastProp, appState]
+    [forecastProp, appState, canonical]
   );
 
   useEffect(() => {
@@ -84,41 +80,36 @@ export function RoadmapPage({ appState, forecast: forecastProp, actions }) {
 
   const getModuleSummary = useMemo(
     () => (mod) => {
-      let totalSubs = 0;
-      let doneSubs = 0;
-      let doneTopics = 0;
-
-      (mod.topics || []).forEach((t) => {
-        const rec = appState.topicProgress?.[t.id];
-        const exec = normalizeExecutionStatus(
-          rec?.executionStatus ?? appState.topicStatus?.[t.id] ?? t.defaultStatus
-        );
-        if (exec === 'completed') doneTopics++;
-
-        (t.subtasks || []).forEach((s) => {
-          totalSubs++;
-          const isDone =
-            appState.subtasks?.[s.id] !== undefined ? appState.subtasks[s.id] : s.done;
-          if (isDone) doneSubs++;
-        });
-      });
-
-      const pct = totalSubs > 0 ? Math.round((doneSubs / totalSubs) * 100) : 0;
+      const modCanon = canonical?.available ? canonical.modulesById?.[mod.id] : null;
+      const secSum = modCanon?.sectionSummary;
+      const totalSubs = secSum ? secSum.total : 0;
+      const doneSubs = secSum ? secSum.completed : 0;
+      const studiedSubs = secSum ? secSum.studied : 0;
+      const pct = secSum ? secSum.strictPct : 0;
+      const studiedPct = secSum ? secSum.studiedPct : 0;
       const modForecast = forecast.moduleBreakdown?.find((m) => m.id === mod.id);
+      const canonicalStatus = modCanon?.status || 'Not Started';
 
       return {
+        modCanon,
+        canonicalStatus,
         totalSubs,
         doneSubs,
-        doneTopics,
+        studiedSubs,
+        doneTopics: (mod.topics || []).filter(
+          (t) => canonical?.topicStatusMap?.[t.id]?.statusMeta?.isComplete
+        ).length,
         totalTopics: mod.topics?.length || 0,
         pct,
+        studiedPct,
+        subtopicCoverage: modCanon?.subtopicCoverage || { checked: 0, total: 0, pct: 0 },
         remainingHours: Math.max(0, modForecast?.remainingHours ?? 0),
         remainingMonths: Math.max(0, modForecast?.remainingMonths ?? 0),
-        isComplete: doneTopics === (mod.topics?.length || 0) && (mod.topics?.length || 0) > 0,
-        isCurrent: mod.id === ROADMAP_META.currentModuleId
+        isComplete: canonicalStatus === 'Completed' || (totalSubs > 0 && doneSubs === totalSubs),
+        isCurrent: mod.id === canonical?.currentFocus?.currentModuleId
       };
     },
-    [appState.subtasks, appState.topicProgress, appState.topicStatus, forecast]
+    [canonical, forecast]
   );
 
   const selectModule = (modId, focusTopicId = null) => {
@@ -163,9 +154,16 @@ export function RoadmapPage({ appState, forecast: forecastProp, actions }) {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <CanonicalSyncBanner
+        canonical={canonical}
+        loading={canonicalLoading}
+        onRefresh={actions?.refreshCanonicalProgress}
+      />
+
       {activeModule ? (
         (() => {
           const modStats = getModuleSummary(activeModule);
+          const modCanon = modStats.modCanon;
           return (
             <div className="space-y-6">
               {/* Module Header with Prev/Next & M1..M7 Quick Switcher */}
@@ -236,9 +234,9 @@ export function RoadmapPage({ appState, forecast: forecastProp, actions }) {
                     </p>
                   </div>
 
-                  <div className="bg-slate-900/50 rounded-2xl p-4 min-w-[250px] space-y-2 border border-white/20">
+                  <div className="bg-slate-900/50 rounded-2xl p-4 min-w-[260px] space-y-2 border border-white/20">
                     <div className="flex items-center justify-between text-xs font-bold">
-                      <span>إنجاز الموديول</span>
+                      <span>الإنجاز الرسمي (Canonical)</span>
                       <span className="font-mono">{modStats.pct}%</span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-white/20 overflow-hidden">
@@ -248,33 +246,195 @@ export function RoadmapPage({ appState, forecast: forecastProp, actions }) {
                       />
                     </div>
                     <div className="text-[11px] font-mono text-blue-100">
-                      {modStats.doneSubs}/{modStats.totalSubs} مهمة • متبقي{' '}
-                      {modStats.remainingHours} ساعة (حوالي {modStats.remainingMonths} شهر)
+                      {modStats.doneSubs}/{modStats.totalSubs} قسم معتمد • Studied{' '}
+                      {modStats.studiedPct}% • متبقي {modStats.remainingHours} ساعة
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Inline Accordion Topic Cards (NO modal popup!) */}
+              {/* Canonical Read-Only Module Ledger Breakdown */}
+              {modCanon && (
+                <section
+                  data-testid="canonical-module-breakdown"
+                  className="glass-v5 rounded-3xl p-5 sm:p-6 space-y-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-mono font-bold text-blue-700">
+                        CANONICAL LEDGER BREAKDOWN • READ-ONLY
+                      </div>
+                      <h2 className="text-base font-extrabold text-slate-900">
+                        السجل الرسمي للأقسام وبوابات التقييم (Module {activeModule.number})
+                      </h2>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusBadge status={modCanon.status} type="canonical" showEnglish />
+                      {modCanon.subtopicCoverage.total > 0 && (
+                        <span className="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 font-mono text-[11px] font-bold text-blue-800">
+                          Subtopics: {modCanon.subtopicCoverage.checked}/{modCanon.subtopicCoverage.total} ({modCanon.subtopicCoverage.pct}%)
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Independent Governance Note if any */}
+                  {modCanon.governanceNote && (
+                    <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-xs text-amber-950">
+                      <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <div className="space-y-0.5">
+                        <div className="font-extrabold">
+                          ملاحظة حوكمة مستقلة (Governance Note — {modCanon.governanceNote.status})
+                        </div>
+                        <p className="text-[11px]">{modCanon.governanceNote.note}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Official Sections Grid */}
+                  {modCanon.sections.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="text-xs font-extrabold text-slate-700">
+                        الأقسام الرسمية (Track A Official Sections — {modCanon.sectionSummary.completed}/{modCanon.sectionSummary.total} مكتمل • {modCanon.sectionSummary.studied}/{modCanon.sectionSummary.total} تمت دراسته)
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                        {modCanon.sections.map((sec) => (
+                          <div
+                            key={sec.id}
+                            className={`p-3 rounded-2xl border text-xs space-y-1.5 ${
+                              !sec.applicable
+                                ? 'bg-slate-50 border-slate-200 opacity-75'
+                                : sec.statusMeta.isComplete
+                                ? 'bg-emerald-500/10 border-emerald-200'
+                                : 'bg-white border-slate-200'
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-extrabold text-slate-900">{sec.title}</span>
+                              <div className="flex items-center gap-1.5">
+                                {!sec.applicable && (
+                                  <span className="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-mono text-[10px] font-bold">
+                                    N/A
+                                  </span>
+                                )}
+                                <StatusBadge status={sec.status} type="canonical" />
+                              </div>
+                            </div>
+
+                            {sec.study_stages && (
+                              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                                <span
+                                  className={`px-2 py-0.5 rounded border ${
+                                    sec.study_stages.studied
+                                      ? 'bg-sky-50 border-sky-200 text-sky-800 font-bold'
+                                      : 'bg-slate-50 border-slate-200 text-slate-400'
+                                  }`}
+                                >
+                                  Studied: {sec.study_stages.studied ? '✓' : '—'}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded border ${
+                                    sec.study_stages.quiz_completed
+                                      ? 'bg-indigo-50 border-indigo-200 text-indigo-800 font-bold'
+                                      : 'bg-slate-50 border-slate-200 text-slate-400'
+                                  }`}
+                                >
+                                  Quiz: {sec.study_stages.quiz_completed ? '✓' : '—'}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded border ${
+                                    sec.study_stages.reviewed
+                                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800 font-bold'
+                                      : 'bg-slate-50 border-slate-200 text-slate-400'
+                                  }`}
+                                >
+                                  Reviewed: {sec.study_stages.reviewed ? '✓' : '—'}
+                                </span>
+                                {sec.subtopic_coverage && (
+                                  <span className="px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-800 font-bold">
+                                    Subtopics: {sec.subtopic_coverage.checked}/{sec.subtopic_coverage.total}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+
+                            {sec.assessment_metadata && (
+                              <div className="text-[10.5px] font-mono text-indigo-800 bg-indigo-50/60 border border-indigo-100 rounded-lg px-2 py-1">
+                                Score: {sec.assessment_metadata.score ?? '—'}/{sec.assessment_metadata.question_count}
+                                {sec.assessment_metadata.critical_gaps?.length > 0
+                                  ? ` • Gaps: ${sec.assessment_metadata.critical_gaps.join(', ')}`
+                                  : ''}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Track B Extensions, Supporting/Labs, Quiz, Interview, HiveBox */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                    {modCanon.extensionSections.length > 0 && (
+                      <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                        <div className="text-xs font-extrabold text-slate-900">
+                          Track B: SRE Dev Extension ({modCanon.extensionSummary.completed}/{modCanon.extensionSummary.total})
+                        </div>
+                        <div className="space-y-1.5">
+                          {modCanon.extensionSections.map((ext) => (
+                            <div
+                              key={ext.id}
+                              className="flex items-center justify-between gap-2 text-[11px] bg-white px-2.5 py-1.5 rounded-xl border border-slate-200"
+                            >
+                              <span className="font-bold text-slate-800 truncate">{ext.title}</span>
+                              <StatusBadge status={ext.status} type="canonical" />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                      <div className="text-xs font-extrabold text-slate-900">
+                        بوابات الإغلاق والمشاريع (Quiz / Interview / Labs / HiveBox)
+                      </div>
+                      <div className="space-y-1.5">
+                        {[
+                          modCanon.quizItem,
+                          modCanon.interviewItem,
+                          ...(modCanon.practicalLabs || []),
+                          modCanon.hiveboxItem
+                        ]
+                          .filter(Boolean)
+                          .map((gateItem) => (
+                            <div
+                              key={gateItem.id}
+                              className="flex items-center justify-between gap-2 text-[11px] bg-white px-2.5 py-1.5 rounded-xl border border-slate-200"
+                            >
+                              <span className="font-bold text-slate-800 truncate">
+                                {gateItem.title}
+                              </span>
+                              <StatusBadge status={gateItem.status} type="canonical" />
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {/* Inline Accordion Study Guide Topic Cards (Read-Only Official Status + Local Notes) */}
               <div className="space-y-4">
                 {(activeModule.topics || []).map((topic) => {
                   const isOpen = Boolean(openTopics[topic.id]);
-                  const rec = appState.topicProgress?.[topic.id];
-                  const execStatus = normalizeExecutionStatus(
-                    rec?.executionStatus ?? appState.topicStatus?.[topic.id] ?? topic.defaultStatus
-                  );
-                  const masteryStatus =
-                    rec?.masteryStatus ||
-                    (execStatus === 'completed' ? 'practiced' : 'unverified');
-                  const confidence = Number(rec?.confidence || 0);
-                  const reviewDue = needsReview(rec);
-                  const daysSince = getDaysSinceReview(rec);
-                  const isTopicDone = execStatus === 'completed';
+                  const canonTopic = canonical?.available ? canonical.topicStatusMap?.[topic.id] : null;
+                  const canonicalStatus = canonTopic?.status || 'Not Started';
+                  const isTopicDone = Boolean(canonTopic?.statusMeta?.isComplete);
+                  const isNeedsReview = canonicalStatus === 'Needs Review' || Boolean(canonTopic?.governanceNote);
 
                   const subtasks = topic.subtasks || [];
-                  const subDone = subtasks.filter((s) =>
-                    appState.subtasks?.[s.id] !== undefined ? appState.subtasks[s.id] : s.done
-                  ).length;
+                  const subDone = canonTopic
+                    ? Math.round(subtasks.length * canonTopic.completionRatio)
+                    : 0;
                   const requiredTools =
                     topic.requiredTools && topic.requiredTools.length > 0
                       ? topic.requiredTools
@@ -288,7 +448,7 @@ export function RoadmapPage({ appState, forecast: forecastProp, actions }) {
                     ? topic.commonFailures
                     : [];
 
-                  const savedNote = rec?.note ?? appState.topicNotes?.[topic.id] ?? '';
+                  const savedNote = appState.topicNotes?.[topic.id] ?? appState.topicProgress?.[topic.id]?.note ?? '';
                   const noteVal =
                     noteDrafts[topic.id] !== undefined ? noteDrafts[topic.id] : savedNote;
 
@@ -321,16 +481,16 @@ export function RoadmapPage({ appState, forecast: forecastProp, actions }) {
                             <span className="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-700 font-mono text-xs font-bold">
                               {topic.code}
                             </span>
-                            <StatusBadge
-                              status={execStatus}
-                              type="execution"
-                              needsReview={reviewDue}
-                            />
-                            <StatusBadge status={masteryStatus} type="mastery" />
-                            {confidence > 0 && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-mono font-bold">
-                                <Star className="w-3 h-3 fill-current" />
-                                {confidence}/5
+                            <StatusBadge status={canonicalStatus} type="canonical" />
+                            {canonTopic?.subtopicCoverage && (
+                              <span className="px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-800 text-[11px] font-mono font-bold">
+                                {canonTopic.subtopicCoverage.checked}/{canonTopic.subtopicCoverage.total} subtopics
+                              </span>
+                            )}
+                            {canonTopic?.governanceNote && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">
+                                <ShieldAlert className="w-3 h-3 text-amber-600" />
+                                <span>حوكمة: {canonTopic.governanceNote.status}</span>
                               </span>
                             )}
                             <span className="inline-flex items-center gap-1 text-[11px] font-mono text-slate-500">
@@ -366,22 +526,13 @@ export function RoadmapPage({ appState, forecast: forecastProp, actions }) {
                         <div className="accordion-inner">
                           {isOpen && (
                             <div className="p-5 sm:p-6 pt-4 border-t border-slate-200 bg-white space-y-6 text-xs">
-                              {reviewDue && (
+                              {isNeedsReview && (
                                 <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-3">
                                   <span className="font-bold text-amber-900">
-                                    مضى أكثر من 30 يوماً منذ آخر مراجعة — يوصى بمراجعة سريعة لتثبيت الإتقان.
+                                    {canonTopic?.governanceNote
+                                      ? `ملاحظة حوكمة مستقلة (${canonTopic.governanceNote.status}): ${canonTopic.governanceNote.note}`
+                                      : 'هذا العنصر في حالة Needs Review في السجل الرسمي المعتمد — أكمل المراجعة عبر خط أنابيب sre-dev-roadmap.'}
                                   </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => actions.markTopicReviewed?.(topic.id)}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-colors duration-150"
-                                  >
-                                    <RefreshCw className="w-3.5 h-3.5" />
-                                    <span>
-                                      تمت المراجعة
-                                      {daysSince !== null ? ` (${daysSince} يوم)` : ''}
-                                    </span>
-                                  </button>
                                 </div>
                               )}
 
@@ -463,13 +614,8 @@ export function RoadmapPage({ appState, forecast: forecastProp, actions }) {
 
                                 <TimelineStepList
                                   steps={subtasks}
-                                  checkedMap={appState.subtasks}
-                                  isStepChecked={(s) =>
-                                    appState.subtasks?.[s.id] !== undefined
-                                      ? Boolean(appState.subtasks[s.id])
-                                      : Boolean(s.done)
-                                  }
-                                  onToggleStep={(s) => actions.toggleSubtask?.(topic, s.id)}
+                                  readOnly
+                                  isStepChecked={() => isTopicDone}
                                   effortBreakdown={topic.effortBreakdown}
                                   codePrefix={`${topic.code}.`}
                                 />
@@ -519,64 +665,19 @@ export function RoadmapPage({ appState, forecast: forecastProp, actions }) {
                                   )}
                                 </div>
 
-                                {/* Two-level Execution, Mastery, Confidence 1-5 & Notes */}
+                                {/* Read-Only Canonical Status + Local Personal Notes */}
                                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                                   <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div className="flex flex-wrap items-center gap-2">
-                                      <select
-                                        value={execStatus}
-                                        onChange={(e) =>
-                                          actions.setTopicExecution?.(topic.id, e.target.value)
-                                        }
-                                        className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800"
-                                      >
-                                        <option value="not_started">التنفيذ: لم يبدأ</option>
-                                        <option value="in_progress">التنفيذ: قيد التنفيذ</option>
-                                        <option value="completed">التنفيذ: مكتمل ✅</option>
-                                      </select>
-
-                                      <select
-                                        value={masteryStatus}
-                                        onChange={(e) =>
-                                          actions.setTopicMastery?.(topic.id, e.target.value)
-                                        }
-                                        className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800"
-                                      >
-                                        <option value="unverified">الإتقان: غير مُختبر</option>
-                                        <option value="practiced">الإتقان: تم التطبيق</option>
-                                        <option value="mastered">الإتقان: متقن</option>
-                                      </select>
-                                    </div>
-
-                                    <div className="flex items-center gap-1.5">
-                                      <span className="text-[11px] font-bold text-slate-600 ml-1">
-                                        الثقة (1–5):
+                                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+                                        <Lock className="w-3.5 h-3.5 text-slate-500" />
+                                        <span>الحالة المعتمدة (للقراءة فقط):</span>
                                       </span>
-                                      {[1, 2, 3, 4, 5].map((lvl) => {
-                                        const filled = confidence >= lvl;
-                                        return (
-                                          <button
-                                            key={lvl}
-                                            type="button"
-                                            onClick={() =>
-                                              actions.setTopicConfidence?.(topic.id, lvl)
-                                            }
-                                            className={`w-8 h-8 rounded-lg border text-xs font-mono font-bold flex items-center justify-center gap-0.5 transition-colors duration-150 ${
-                                              confidence === lvl
-                                                ? 'bg-blue-600 border-blue-600 text-white'
-                                                : filled
-                                                ? 'bg-blue-50 border-blue-200 text-blue-700'
-                                                : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-100'
-                                            }`}
-                                          >
-                                            <Star
-                                              className={`w-3 h-3 ${filled ? 'fill-current' : ''}`}
-                                            />
-                                            <span>{lvl}</span>
-                                          </button>
-                                        );
-                                      })}
+                                      <StatusBadge status={canonicalStatus} type="canonical" showEnglish />
                                     </div>
+                                    <span className="text-[11px] text-slate-500">
+                                      التحديث الرسمي يتم عبر خط أنابيب <span className="font-mono font-bold">sre-dev-roadmap</span>
+                                    </span>
                                   </div>
 
                                   <div className="flex flex-col sm:flex-row gap-2">
@@ -724,20 +825,14 @@ export function RoadmapPage({ appState, forecast: forecastProp, actions }) {
                       <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold">
                         Module {mod.number}
                       </span>
-                      {stats.isComplete ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-900 text-[11px] font-bold">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>✅ مكتمل</span>
-                        </span>
-                      ) : stats.isCurrent ? (
-                        <span className="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">
-                          تركيزك الحالي
-                        </span>
-                      ) : (
-                        <span className="text-[11px] font-mono text-slate-500">
-                          {mod.monthRange}
-                        </span>
-                      )}
+                      <div className="flex items-center gap-1.5">
+                        {stats.isCurrent && !stats.isComplete && (
+                          <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">
+                            التركيز الحالي
+                          </span>
+                        )}
+                        <StatusBadge status={stats.canonicalStatus} type="canonical" />
+                      </div>
                     </div>
 
                     <div>
@@ -747,15 +842,12 @@ export function RoadmapPage({ appState, forecast: forecastProp, actions }) {
                       </p>
                     </div>
 
-                    {/* Quick Topic Chips opening module & inline topic */}
+                    {/* Quick Topic Chips opening module & inline topic (Canonical Status) */}
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {(mod.topics || []).map((t) => {
-                        const exec = normalizeExecutionStatus(
-                          appState.topicProgress?.[t.id]?.executionStatus ??
-                            appState.topicStatus?.[t.id] ??
-                            t.defaultStatus
-                        );
-                        const done = exec === 'completed';
+                        const tCanon = canonical?.available ? canonical.topicStatusMap?.[t.id] : null;
+                        const exec = tCanon?.statusMeta?.executionStatus || 'not_started';
+                        const done = Boolean(tCanon?.statusMeta?.isComplete);
                         return (
                           <button
                             key={t.id}
@@ -768,7 +860,7 @@ export function RoadmapPage({ appState, forecast: forecastProp, actions }) {
                                 ? 'bg-blue-50 border-blue-200 text-blue-800 hover:bg-blue-100'
                                 : 'bg-white border-slate-200 text-slate-700 hover:border-blue-300'
                             }`}
-                            title={t.title}
+                            title={`${t.title} (${tCanon?.status || 'Not Started'})`}
                           >
                             {t.code} {done ? '✅' : ''}
                           </button>
@@ -781,7 +873,7 @@ export function RoadmapPage({ appState, forecast: forecastProp, actions }) {
                     <ProgressBar
                       value={stats.pct}
                       size="sm"
-                      label={`${stats.doneSubs}/${stats.totalSubs} مهمة`}
+                      label={`${stats.doneSubs}/${stats.totalSubs} قسم معتمد (Studied ${stats.studiedPct}%)`}
                       sublabel={
                         stats.isComplete
                           ? `${mod.estimatedHours}h مكتملة`

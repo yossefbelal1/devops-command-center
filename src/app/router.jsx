@@ -39,6 +39,8 @@ function RouteFallback() {
 
 export function AppRoutes({
   appState,
+  canonical,
+  canonicalLoading,
   metrics,
   forecast,
   allTopics,
@@ -53,6 +55,8 @@ export function AppRoutes({
           element={
             <DashboardPage
               appState={appState}
+              canonical={canonical}
+              canonicalLoading={canonicalLoading}
               metrics={metrics}
               forecast={forecast}
               allTopics={allTopics}
@@ -66,7 +70,10 @@ export function AppRoutes({
           element={
             <RoadmapPage
               appState={appState}
+              canonical={canonical}
+              canonicalLoading={canonicalLoading}
               metrics={metrics}
+              forecast={forecast}
               actions={actions}
             />
           }
@@ -76,7 +83,10 @@ export function AppRoutes({
           element={
             <HiveBoxPage
               appState={appState}
+              canonical={canonical}
+              canonicalLoading={canonicalLoading}
               metrics={metrics}
+              forecast={forecast}
               actions={actions}
             />
           }
@@ -84,13 +94,21 @@ export function AppRoutes({
         <Route path="/playbook" element={<PlaybookPage />} />
         <Route
           path="/quiz"
-          element={<QuizPage appState={appState} actions={actions} />}
+          element={
+            <QuizPage
+              appState={appState}
+              canonical={canonical}
+              canonicalLoading={canonicalLoading}
+              actions={actions}
+            />
+          }
         />
         <Route
           path="/analytics"
           element={
             <AnalyticsPage
               appState={appState}
+              canonical={canonical}
               metrics={metrics}
               forecast={forecast}
               allTopics={allTopics}
@@ -100,13 +118,14 @@ export function AppRoutes({
         />
         <Route
           path="/career"
-          element={<CareerPage appState={appState} />}
+          element={<CareerPage appState={appState} canonical={canonical} />}
         />
         <Route
           path="/resources"
           element={
             <ResourcesPage
               appState={appState}
+              canonical={canonical}
               metrics={metrics}
               actions={actions}
             />

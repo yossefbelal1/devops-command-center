@@ -454,7 +454,9 @@ export function normalizeAppState(rawData = {}) {
     if (record.telemetry) taskTelemetry[topicId] = record.telemetry;
   }
 
-  const hivebox = isPlainObject(data.hivebox) ? { ...data.hivebox } : {};
+  const rawHivebox = isPlainObject(data.hivebox) ? { ...data.hivebox } : {};
+  delete rawHivebox.forkVerified;
+  const hivebox = rawHivebox;
   const hiveboxColumns = isPlainObject(data.hiveboxColumns) ? { ...data.hiveboxColumns } : {};
   const audit = isPlainObject(data.audit) ? { ...data.audit } : {};
 
@@ -878,6 +880,68 @@ export async function fetchServerState({ timeoutMs = 1500 } = {}) {
     return { ok: true, offline: false, state: serverState, updatedAt };
   } catch {
     return { ok: false, offline: true, state: null, updatedAt: null };
+  } finally {
+    if (timerId) clearTimeout(timerId);
+  }
+}
+
+/**
+ * Fetches read-only canonical progress from `/api/canonical-progress`.
+ * Never throws; returns canonical envelope with clear status/error metadata.
+ */
+export async function fetchCanonicalProgress({ refresh = false, timeoutMs = 4500 } = {}) {
+  if (typeof fetch !== 'function') {
+    return {
+      ok: false,
+      status: 'unavailable',
+      readOnly: true,
+      source: null,
+      cached: false,
+      stale: false,
+      fetchedAt: null,
+      error: 'Fetch API unavailable in this environment.',
+      data: null
+    };
+  }
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timerId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  const url = refresh ? '/api/canonical-progress?refresh=1' : '/api/canonical-progress';
+
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+      signal: controller ? controller.signal : undefined
+    });
+    const payload = await res.json().catch(() => null);
+    if (!isPlainObject(payload)) {
+      return {
+        ok: false,
+        status: 'unavailable',
+        readOnly: true,
+        source: null,
+        cached: false,
+        stale: false,
+        fetchedAt: null,
+        error: `Canonical endpoint returned HTTP ${res.status}`,
+        data: null
+      };
+    }
+    return payload;
+  } catch (err) {
+    return {
+      ok: false,
+      status: 'unavailable',
+      readOnly: true,
+      source: null,
+      cached: false,
+      stale: false,
+      fetchedAt: null,
+      error: err?.name === 'AbortError' ? 'Timed out fetching canonical progress.' : 'Unable to reach /api/canonical-progress.',
+      data: null
+    };
   } finally {
     if (timerId) clearTimeout(timerId);
   }

@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { QUIZ_MODULES } from '../data/quizData';
 import { ProgressBar } from '../components/ui/ProgressBar';
+import { StatusBadge } from '../components/ui/StatusBadge';
+import { CanonicalSyncBanner } from '../components/ui/CanonicalSyncBanner';
 import { EmptyState } from '../components/ui/EmptyState';
 
 const DIFFICULTY_STYLES = {
@@ -24,7 +26,7 @@ const DIFFICULTY_STYLES = {
   Hard: 'bg-rose-50 text-rose-800 border-rose-200'
 };
 
-export function QuizPage({ appState, actions }) {
+export function QuizPage({ appState, canonical, canonicalLoading = false, actions }) {
   const [activeModuleId, setActiveModuleId] = useState(null);
   const [questionIdx, setQuestionIdx] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
@@ -487,8 +489,18 @@ export function QuizPage({ appState, actions }) {
   }
 
   // Module Selector Cards View
+  const officialQuizSummary = canonical?.quizzes?.summary;
+  const officialInterviewSummary = canonical?.interviews?.summary;
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <CanonicalSyncBanner
+        canonical={canonical}
+        loading={canonicalLoading}
+        onRefresh={actions?.refreshCanonicalProgress}
+        compact
+      />
+
       <div className="glass-v5-blue rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-blue-700">
@@ -499,13 +511,23 @@ export function QuizPage({ appState, actions }) {
             بنك اختبارات المقابلات التفاعلي
           </h1>
           <p className="text-xs sm:text-sm text-slate-600">
-            لا يكتمل أي موديول إلا بعد حل جميع أسئلته الـ 15 بإجابة صحيحة (كشف الإجابة لا يحتسب السؤال محلولاً).
+            تدريب محلي تفاعلي — بينما تُقرأ حالة إغلاق الاختبارات والمقابلات الرسمية (Canonical) من progress.json للقراءة فقط.
           </p>
+          {canonical?.available && (
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono">
+              <span className="px-2.5 py-1 rounded-lg bg-white border border-blue-200 font-bold text-blue-800">
+                Official Quizzes: {officialQuizSummary?.completed ?? 0}/{officialQuizSummary?.total ?? 6} Completed
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 font-bold text-indigo-800">
+                Official Interviews: {officialInterviewSummary?.completed ?? 0}/{officialInterviewSummary?.total ?? 7} Completed
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="bg-white/90 rounded-2xl p-4 border border-blue-100 min-w-[230px] space-y-2">
           <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-            <span>إجمالي الأسئلة المحلولة</span>
+            <span>التدريب المحلي المحلول</span>
             <span className="font-mono text-blue-700">
               {globalStats.totalSolved}/{globalStats.totalQuestions}
             </span>
@@ -517,7 +539,7 @@ export function QuizPage({ appState, actions }) {
             showPercentage
           />
           <div className="text-[11px] font-mono text-slate-500">
-            موديولات مكتملة: {globalStats.completedModules} / {QUIZ_MODULES.length}
+            موديولات التدريب: {globalStats.completedModules} / {QUIZ_MODULES.length}
           </div>
         </div>
       </div>
@@ -531,6 +553,10 @@ export function QuizPage({ appState, actions }) {
             (q) => modProg[q.id] && !modProg[q.id].solved
           ).length;
           const isComplete = solved === total && total > 0;
+          const canonQuiz = canonical?.available ? canonical.quizzes?.byModuleId?.[mod.moduleId] : null;
+          const canonInterview = canonical?.available
+            ? canonical.interviews?.byModuleId?.[mod.moduleId]
+            : null;
 
           const diffCounts = mod.questions.reduce(
             (acc, q) => {
@@ -585,6 +611,23 @@ export function QuizPage({ appState, actions }) {
                     Hard: {diffCounts.Hard}
                   </span>
                 </div>
+
+                {(canonQuiz || canonInterview) && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 text-[10.5px]">
+                    {canonQuiz && (
+                      <span className="inline-flex items-center gap-1">
+                        <span className="font-bold text-slate-500">Quiz الرسمي:</span>
+                        <StatusBadge status={canonQuiz.status} type="canonical" />
+                      </span>
+                    )}
+                    {canonInterview && (
+                      <span className="inline-flex items-center gap-1">
+                        <span className="font-bold text-slate-500">Interview:</span>
+                        <StatusBadge status={canonInterview.status} type="canonical" />
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2.5">

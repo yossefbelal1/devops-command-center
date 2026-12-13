@@ -47,8 +47,8 @@ export function StudyTimerWidget({
   useEffect(() => {
     if (!selectedTopicId && topics.length > 0) {
       const preferred =
-        topics.find((t) => t.status === 'in_progress' || t.defaultStatus === 'in_progress') ||
-        topics.find((t) => t.status !== 'done' && t.defaultStatus !== 'done') ||
+        topics.find((t) => t.status === 'in_progress') ||
+        topics.find((t) => t.status !== 'completed' && t.status !== 'done') ||
         topics[0];
       if (preferred) {
         setSelectedTopicId(preferred.id);
