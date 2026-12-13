@@ -385,6 +385,7 @@ export function formatArabicMonthRange(dateMinIso, dateMaxIso) {
 export function computeHiveboxRemainingForecast({
   phases = [],
   hiveboxState = {},
+  canonical = null,
   weeklyHours = DEFAULT_WEEKLY_HOURS,
   now = new Date()
 } = {}) {
@@ -394,6 +395,25 @@ export function computeHiveboxRemainingForecast({
   let completedHours = 0;
 
   for (const phase of phases) {
+    const canonicalPhase = canonical?.available
+      ? canonical.hivebox?.phasesById?.[phase.id] ||
+        canonical.hivebox?.phasesById?.[`hivebox-phase-${phase.phase}`]
+      : null;
+
+    if (canonicalPhase) {
+      const phaseEst = (phase.deliverables || []).reduce(
+        (sum, d) => sum + (Number(d.estimatedHours) || 2),
+        0
+      );
+      totalHours += phaseEst;
+      if (canonicalPhase.applicable === false || canonicalPhase.statusMeta?.isComplete) {
+        completedHours += phaseEst;
+      } else {
+        remainingHours += phaseEst;
+      }
+      continue;
+    }
+
     for (const del of phase.deliverables || []) {
       const est = Number(del.estimatedHours) || 2;
       const isDone =
@@ -435,6 +455,7 @@ export function computeHiveboxRemainingForecast({
 export function computeAdaptiveForecast({
   modules = [],
   progress = {},
+  canonical = null,
   targetWeeklyHours,
   weeklyStudyHours,
   studySessions,
@@ -483,7 +504,9 @@ export function computeAdaptiveForecast({
       usedBucketKeys.add(getBucketKey(category, difficulty));
 
       const subtasks = topic.subtasks || [];
+      const canonicalTopic = canonical?.available ? canonical.topicStatusMap?.[topic.id] : null;
       const explicitExec =
+        canonicalTopic?.statusMeta?.executionStatus ??
         progress.topicProgress?.[topic.id]?.executionStatus ??
         progress.topicStatus?.[topic.id] ??
         topic.defaultStatus;
@@ -492,7 +515,17 @@ export function computeAdaptiveForecast({
       let completedTopicMins = 0;
       let remainingTopicMins = 0;
 
-      if (isCompleted) {
+      if (canonicalTopic) {
+        if (canonicalTopic.applicable === false || isCompleted) {
+          completedTopicMins = estMins;
+          remainingTopicMins = 0;
+        } else if (canonicalTopic.completionRatio > 0) {
+          completedTopicMins = estMins * canonicalTopic.completionRatio;
+          remainingTopicMins = Math.max(0, estMins - completedTopicMins);
+        } else {
+          remainingTopicMins = estMins;
+        }
+      } else if (isCompleted) {
         completedTopicMins = estMins;
         remainingTopicMins = 0;
       } else if (subtasks.length > 0) {

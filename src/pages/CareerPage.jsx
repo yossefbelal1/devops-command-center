@@ -21,11 +21,10 @@ import {
   APPLICATION_READINESS_TIMELINE
 } from '../data/careerData';
 import { ROADMAP_MODULES } from '../data/roadmapData';
-import { normalizeExecutionStatus } from '../services/storage';
 import { ProgressBar } from '../components/ui/ProgressBar';
-import { CompletedItemCard } from '../components/ui/StatusBadge';
+import { CompletedItemCard, StatusBadge } from '../components/ui/StatusBadge';
 
-export function CareerPage({ appState }) {
+export function CareerPage({ canonical }) {
   const [openStages, setOpenStages] = useState({ 'stage-1': true });
 
   const topicLookup = useMemo(() => {
@@ -39,34 +38,18 @@ export function CareerPage({ appState }) {
   }, []);
 
   const isTopicCompleted = (topicId) => {
-    const entry = topicLookup[topicId];
-    if (!entry) return false;
-    const { topic } = entry;
-    const exec = normalizeExecutionStatus(
-      appState.topicProgress?.[topicId]?.executionStatus ??
-        appState.topicStatus?.[topicId] ??
-        topic.defaultStatus
-    );
-    if (exec === 'completed') return true;
-    return (topic.subtasks || []).every((s) =>
-      appState.subtasks?.[s.id] !== undefined ? appState.subtasks[s.id] : s.done
-    );
+    if (!canonical?.available) return false;
+    return Boolean(canonical.topicStatusMap?.[topicId]?.statusMeta?.isComplete);
   };
 
   const getModulesProgressPct = (moduleIds = []) => {
     let totalSubs = 0;
     let doneSubs = 0;
     moduleIds.forEach((modId) => {
-      const mod = ROADMAP_MODULES.find((m) => m.id === modId);
-      if (!mod) return;
-      (mod.topics || []).forEach((t) => {
-        (t.subtasks || []).forEach((s) => {
-          totalSubs++;
-          const done =
-            appState.subtasks?.[s.id] !== undefined ? appState.subtasks[s.id] : s.done;
-          if (done) doneSubs++;
-        });
-      });
+      const modCanon = canonical?.available ? canonical.modulesById?.[modId] : null;
+      if (!modCanon) return;
+      totalSubs += modCanon.sectionSummary.total;
+      doneSubs += modCanon.sectionSummary.completed;
     });
     return {
       doneSubs,
@@ -96,6 +79,28 @@ export function CareerPage({ appState }) {
           <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
           <span>{CAREER_BENCHMARK_NOTE}</span>
         </div>
+
+        {canonical?.available && canonical.gates?.items?.length > 0 && (
+          <div className="pt-2 space-y-2">
+            <div className="text-xs font-extrabold text-slate-900">
+              بوابات الجاهزية المهنية الرسمية (Career Evidence Gates — Canonical Read-Only)
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {canonical.gates.items.map((gate) => (
+                <div
+                  key={gate.id}
+                  className="p-3 rounded-2xl bg-white border border-slate-200 flex items-start justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="font-extrabold text-slate-900 truncate">{gate.title}</div>
+                    <p className="text-[11px] text-slate-500 line-clamp-2">{gate.notes}</p>
+                  </div>
+                  <StatusBadge status={gate.status} type="canonical" />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Vertical Career Progression Timeline (0-2 yrs -> 10+ yrs) */}
@@ -423,8 +428,8 @@ export function CareerPage({ appState }) {
                 <ProgressBar
                   value={prog.pct}
                   size="sm"
-                  label="جاهزية الموديولات المرتبطة"
-                  sublabel={`${prog.doneSubs}/${prog.totalSubs} مهمة`}
+                  label="جاهزية الأقسام المعتمدة"
+                  sublabel={`${prog.doneSubs}/${prog.totalSubs} قسم`}
                 />
               </div>
             );

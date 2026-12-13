@@ -20,6 +20,7 @@ import { ROADMAP_META } from '../data/roadmapData';
 import { HIVEBOX_DATA } from '../data/hiveboxData';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { StatusBadge } from '../components/ui/StatusBadge';
+import { CanonicalSyncBanner } from '../components/ui/CanonicalSyncBanner';
 import { SkillRadarChart } from '../components/charts/SkillRadarChart';
 
 const CONFIDENCE_BADGES = {
@@ -29,24 +30,42 @@ const CONFIDENCE_BADGES = {
 };
 
 export function DashboardPage({
+  canonical,
+  canonicalLoading = false,
   metrics,
   forecast,
   allTopics,
-  topicsDueForReview = []
+  topicsDueForReview = [],
+  actions
 }) {
+  const currentModuleId = canonical?.currentFocus?.currentModuleId || 'module-1';
   const nextTopic = useMemo(
     () =>
-      allTopics.find((t) => t.id === ROADMAP_META.currentTopicId) ||
+      (canonical?.currentFocus?.currentTopicId &&
+        allTopics.find((t) => t.id === canonical.currentFocus.currentTopicId)) ||
       allTopics.find((t) => t.status === 'in_progress') ||
       allTopics.find((t) => t.status !== 'completed' && t.status !== 'done') ||
       allTopics[0],
-    [allTopics]
+    [allTopics, canonical]
   );
 
-  const hiveboxPhase2 = useMemo(
-    () => HIVEBOX_DATA.phases.find((p) => p.id === 'hb-2') || HIVEBOX_DATA.phases[1] || HIVEBOX_DATA.phases[0],
-    []
-  );
+  const activeCanonicalItems = canonical?.currentFocus?.activeItems || [];
+  const hb1 = canonical?.hivebox?.phasesById?.['hb-1'] || null;
+  const nextHiveboxCanon = useMemo(() => {
+    const phases = canonical?.hivebox?.phases || [];
+    return (
+      phases.find((p) => p.applicable !== false && !p.statusMeta?.isComplete) ||
+      phases[phases.length - 1] ||
+      null
+    );
+  }, [canonical]);
+
+  const activeHiveboxMeta = useMemo(() => {
+    const targetUiId = nextHiveboxCanon?.uiId || 'hb-1';
+    return (
+      HIVEBOX_DATA.phases.find((p) => p.id === targetUiId) || HIVEBOX_DATA.phases[0]
+    );
+  }, [nextHiveboxCanon]);
 
   const radarData = useMemo(
     () =>
@@ -83,6 +102,13 @@ export function DashboardPage({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Canonical Read-Only Sync Banner */}
+      <CanonicalSyncBanner
+        canonical={canonical}
+        loading={canonicalLoading}
+        onRefresh={actions?.refreshCanonicalProgress}
+      />
+
       {/* Executive Header */}
       <section className="glass-v5-blue rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
@@ -94,35 +120,36 @@ export function DashboardPage({
             لوحة القيادة التنفيذية — {ROADMAP_META.studentName}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            تتبّع الإنجاز والإتقان الفعلي، الساعات والشهور المتبقية المحدّثة تلقائياً، والتوقّع الذكي للجاهزية قبل التقديم في منتصف 2027.
+            {canonical?.experienceSummary?.separation_note ||
+              'تتبّع التقدّم الرسمي المعتمد (Official Roadmap % و Studied %) إلى جانب الساعات المحلية والتوقّع التكيفي للجاهزية.'}
           </p>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
-          <div className="bg-white rounded-2xl p-3.5 border border-blue-100 min-w-[125px]">
-            <div className="text-[11px] font-bold text-slate-500">نسبة التنفيذ</div>
+          <div className="bg-white rounded-2xl p-3.5 border border-blue-100 min-w-[130px]">
+            <div className="text-[11px] font-bold text-slate-500">التقدّم الرسمي</div>
             <div className="text-2xl font-black font-mono text-blue-700 mt-0.5">
               {metrics.overallPct}%
             </div>
             <div className="text-[10px] text-slate-500 font-mono">
-              {metrics.doneSubtasks}/{metrics.totalSubtasks} مهمة
+              {metrics.doneSubtasks}/{metrics.totalSubtasks} قسم • Studied {metrics.studiedPct || 0}%
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-3.5 border border-emerald-200/80 min-w-[125px]">
+          <div className="bg-white rounded-2xl p-3.5 border border-emerald-200/80 min-w-[130px]">
             <div className="text-[11px] font-bold text-slate-500 flex items-center gap-1">
               <Award className="w-3.5 h-3.5 text-emerald-600" />
-              <span>نسبة الإتقان</span>
+              <span>Track B توسعة</span>
             </div>
             <div className="text-2xl font-black font-mono text-emerald-700 mt-0.5">
-              {metrics.masteryPct}%
+              {canonical?.extensions?.summary?.strictPct ?? 0}%
             </div>
             <div className="text-[10px] text-slate-500 font-mono">
-              {metrics.masteredTopics} متقن • {metrics.practicedTopics} مطبّق
+              {canonical?.extensions?.summary?.completed ?? 0}/{canonical?.extensions?.summary?.total ?? 0} • Studied {canonical?.extensions?.summary?.studied ?? 0}
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-3.5 border border-slate-200/80 min-w-[125px]">
+          <div className="bg-white rounded-2xl p-3.5 border border-slate-200/80 min-w-[130px]">
             <div className="text-[11px] font-bold text-slate-500">المدة المتبقية</div>
             <div className="text-2xl font-black font-mono text-slate-900 mt-0.5">
               حوالي {Math.max(0, forecast.remainingMonths)} شهر
@@ -132,13 +159,14 @@ export function DashboardPage({
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-3.5 border border-indigo-200/80 min-w-[125px]">
+          <div className="bg-white rounded-2xl p-3.5 border border-indigo-200/80 min-w-[130px]">
             <div className="text-[11px] font-bold text-slate-500">مشروع HiveBox</div>
             <div className="text-2xl font-black font-mono text-indigo-700 mt-0.5">
               {metrics.hbPct}%
             </div>
             <div className="text-[10px] text-slate-500 font-mono">
-              {metrics.hbDone}/{metrics.hbTotal} مخرج
+              {metrics.hbDone}/{metrics.hbTotal} مرحلة
+              {hb1?.governance_note ? ` • حوكمة P1: ${hb1.governance_note.status}` : ''}
             </div>
           </div>
         </div>
@@ -146,27 +174,32 @@ export function DashboardPage({
 
       {/* Top Grid: Immediate Next Action + Smart Dynamic ETA */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Immediate Next Action Card */}
+        {/* Immediate Next Action Card (Dynamically derived from Canonical State) */}
         <section className="lg:col-span-6 glass-v5 rounded-3xl p-6 flex flex-col justify-between space-y-5">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-600 text-white text-[11px] font-bold">
                 <Target className="w-3.5 h-3.5" />
-                <span>الخطوة التنفيذية المباشرة الآن</span>
+                <span>التركيز الحالي من المرجع المعتمد</span>
               </span>
-              {nextTopic && <StatusBadge status={nextTopic.status} type="execution" />}
+              {nextTopic && (
+                <StatusBadge
+                  status={nextTopic.canonicalStatus || nextTopic.status}
+                  type={nextTopic.canonicalStatus ? 'canonical' : 'execution'}
+                />
+              )}
             </div>
 
             <div className="space-y-1">
               <h2 className="text-lg sm:text-xl font-black text-slate-900">
-                Python DevOps Libraries → HiveBox Phase 2
+                {canonical?.experienceSummary?.learning_stage ||
+                  nextTopic?.title ||
+                  'في انتظار المزامنة مع المرجع المعتمد'}
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                أغلق موضوع{' '}
-                <strong className="text-slate-900">{nextTopic?.title || 'Python DevOps Libraries'}</strong>{' '}
-                (6 فيديوهات Corey Schafer + requests &amp; FastAPI) ثم سلّم{' '}
-                <strong className="text-blue-700">{hiveboxPhase2?.title || 'HiveBox Phase 2'}</strong>{' '}
-                على RHEL VM عبر Pull Request.
+                {canonical?.experienceSummary?.practical_implementation ||
+                  nextTopic?.whatYouDo ||
+                  'راجع الموديولات والملفات العملية المفتوحة في المسار الرسمي.'}
               </p>
             </div>
 
@@ -174,42 +207,60 @@ export function DashboardPage({
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
                 <div className="text-[11px] font-bold text-slate-500">الموضوع النشط</div>
                 <div className="text-xs font-extrabold text-slate-900 truncate">
-                  {nextTopic?.code} — {nextTopic?.title}
+                  {nextTopic ? `${nextTopic.code} — ${nextTopic.title}` : 'غير محدد'}
                 </div>
                 <div className="text-[11px] font-mono text-blue-700">
-                  المقدّر: {nextTopic?.hours || 12}h ({nextTopic?.estimatedMinutes || 720}m)
+                  {nextTopic
+                    ? `المقدّر: ${nextTopic.hours}h (${nextTopic.estimatedMinutes}m)`
+                    : '—'}
                 </div>
               </div>
 
               <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200/70 space-y-1.5">
                 <div className="text-[11px] font-bold text-blue-700 flex items-center gap-1">
                   <FolderGit2 className="w-3.5 h-3.5" />
-                  <span>تسليم المشروع الموازي</span>
+                  <span>مرحلة HiveBox التالية</span>
                 </div>
                 <div className="text-xs font-extrabold text-slate-900 truncate">
-                  {hiveboxPhase2?.title}
+                  {nextHiveboxCanon?.title || activeHiveboxMeta?.title}
                 </div>
                 <div className="text-[11px] font-mono text-slate-600">
-                  Docker 29.9.3 + Python 3.9 + Bash Check
+                  الحالة المعتمدة: {nextHiveboxCanon?.status || 'Not Started'}
                 </div>
               </div>
             </div>
+
+            {activeCanonicalItems.length > 0 && (
+              <div className="pt-1 flex flex-wrap gap-1.5">
+                {activeCanonicalItems.slice(0, 6).map((item) => (
+                  <span
+                    key={item.id}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-[11px] font-bold text-slate-700"
+                  >
+                    <span className="font-mono text-blue-700">{item.id}</span>
+                    <StatusBadge status={item.status} type="canonical" />
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 pt-2">
             <Link
-              to={`/roadmap?module=module-2&topic=${encodeURIComponent(nextTopic?.id || 'm2-5')}`}
+              to={`/roadmap?module=${encodeURIComponent(currentModuleId)}${
+                nextTopic?.id ? `&topic=${encodeURIComponent(nextTopic.id)}` : ''
+              }`}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors duration-150"
             >
-              <span>فتح تفاصيل {nextTopic?.code || '2.5'}</span>
+              <span>فتح تفاصيل {nextTopic?.code || currentModuleId}</span>
               <ArrowLeft className="w-3.5 h-3.5" />
             </Link>
 
             <Link
-              to="/hivebox?phase=hb-2"
+              to={`/hivebox?phase=${encodeURIComponent(activeHiveboxMeta?.id || 'hb-1')}`}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-bold transition-colors duration-150"
             >
-              <span>فتح HiveBox Phase 2</span>
+              <span>فتح HiveBox ({activeHiveboxMeta?.id?.toUpperCase() || 'HB'})</span>
               <ArrowLeft className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -303,17 +354,18 @@ export function DashboardPage({
         </section>
       </div>
 
-      {/* Review Alert if any 30-day topics need review */}
+      {/* Canonical Needs Review / Governance Alert */}
       {topicsDueForReview.length > 0 && (
         <section className="rounded-2xl bg-amber-50 border border-amber-200 p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0" />
             <div className="text-xs">
               <strong className="text-amber-900">
-                تنبيه مراجعة دورية (30 يوماً):
+                عناصر تحتاج مراجعة (Needs Review في المرجع المعتمد):
               </strong>{' '}
               <span className="text-amber-800">
-                لديك {topicsDueForReview.length} موضوع مكتمل لم يُراجع منذ أكثر من 30 يوماً.
+                {topicsDueForReview.map((i) => i.title).slice(0, 3).join(' • ')}
+                {topicsDueForReview.length > 3 ? ` (+${topicsDueForReview.length - 3} أخرى)` : ''}
               </span>
             </div>
           </div>
@@ -321,7 +373,7 @@ export function DashboardPage({
             to="/roadmap"
             className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors duration-150"
           >
-            مراجعة المواضيع الآن
+            عرض التفاصيل
           </Link>
         </section>
       )}
@@ -422,7 +474,7 @@ export function DashboardPage({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {(metrics.moduleStats || []).map((mod) => {
-            const isDone = mod.executionPct >= 100;
+            const isDone = mod.canonicalStatus === 'Completed' || mod.masteryPct >= 100;
             const modForecast = forecast.moduleBreakdown?.find((m) => m.id === mod.id);
 
             return (
@@ -439,21 +491,17 @@ export function DashboardPage({
                   <span className="text-[11px] font-mono font-bold text-blue-700">
                     Module {mod.number}
                   </span>
-                  {isDone ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-900 text-[10px] font-bold">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                      <span>✅ مكتمل</span>
-                    </span>
-                  ) : (
-                    <span className="text-[11px] font-mono font-bold text-slate-500">
-                      {mod.doneSubtasks}/{mod.totalSubtasks}
-                    </span>
-                  )}
+                  <StatusBadge status={mod.canonicalStatus || 'Not Started'} type="canonical" />
                 </div>
                 <div className="text-xs font-extrabold text-slate-900 line-clamp-1">
                   {mod.title}
                 </div>
-                <ProgressBar value={mod.executionPct} size="sm" showPercentage />
+                <ProgressBar
+                  value={mod.masteryPct}
+                  size="sm"
+                  showPercentage
+                  sublabel={`${mod.doneSubtasks}/${mod.totalSubtasks} معتمد • Studied ${mod.studiedPct || 0}%`}
+                />
                 {!isDone && modForecast && (
                   <div className="text-[10.5px] font-mono text-slate-500">
                     متبقي {Math.max(0, modForecast.remainingHours)} ساعة (حوالي {Math.max(0, modForecast.remainingMonths)} شهر)
