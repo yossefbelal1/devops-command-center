@@ -296,9 +296,33 @@ class CanonicalProgressServerTests(unittest.TestCase):
                         self.assertEqual(
                             state_resp["state"]["topicNotes"]["m2-5"], "Local study note"
                         )
+
+                    # Sibling prefix traversal (e.g. /../dist_secret/secret.txt) must be forbidden (403/404, never 200)
+                    sibling_dir = os.path.join(tmpdir, "dist_secret")
+                    os.makedirs(sibling_dir, exist_ok=True)
+                    with open(os.path.join(sibling_dir, "secret.txt"), "w", encoding="utf-8") as sf:
+                        sf.write("TOP_SECRET")
+                    with self.assertRaises(urllib.error.HTTPError) as trav_ctx:
+                        local_opener.open(
+                            f"http://127.0.0.1:{port}/../dist_secret/secret.txt", timeout=5
+                        )
+                    self.assertEqual(trav_ctx.exception.code, 403)
                 finally:
                     httpd.shutdown()
                     httpd.server_close()
+
+    def test_non_http_url_scheme_rejected(self):
+        code, body = server.fetch_canonical_progress(
+            primary_url="file:///etc/passwd",
+            fallback_url="ftp://example.com/progress.json",
+            ttl_seconds=60,
+            cache=self.cache,
+            clock=lambda: 10.0,
+        )
+        self.assertEqual(code, 502)
+        self.assertFalse(body["ok"])
+        self.assertEqual(len(body["errors"]), 2)
+        self.assertIn("http or https", json.dumps(body["errors"]))
 
 
 if __name__ == "__main__":

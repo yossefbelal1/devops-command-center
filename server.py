@@ -106,6 +106,9 @@ CANONICAL_CACHE = CanonicalProgressCache()
 
 
 def _fetch_json_url(url, *, opener=urllib.request.urlopen, timeout_seconds=5.0):
+    parsed_url = urllib.parse.urlsplit(url)
+    if parsed_url.scheme.lower() not in {"http", "https"} or not parsed_url.netloc:
+        raise ValueError("Unsupported canonical progress URL scheme; expected http or https")
     req = urllib.request.Request(
         url,
         headers={
@@ -369,7 +372,11 @@ class DistHandler(SimpleHTTPRequestHandler):
         full_path = os.path.normpath(os.path.join(DIST_DIR, rel_path))
         dist_root = os.path.normpath(DIST_DIR)
 
-        if not full_path.startswith(dist_root):
+        try:
+            in_dist = os.path.commonpath([full_path, dist_root]) == dist_root
+        except ValueError:
+            in_dist = False
+        if not in_dist:
             self.send_error(403, "Forbidden")
             return
 
