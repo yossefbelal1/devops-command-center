@@ -24,7 +24,8 @@ export const ROADMAP_META = {
     'Dynamic DevOps Roadmap (https://devopsroadmap.io/) هو المسار الأساسي.',
     'استخدام GitHub Actions للـ CI/CD (تخطي Jenkins).',
     'عدم القفز إلى Kubernetes أو Terraform أو AWS قبل إغلاق Module 2 و HiveBox Phase 2.',
-    'الالتزام ببناء HiveBox تدريجياً على نفس المستودع yossefbelal1/Hivebox عبر Pull Requests.'
+    'الالتزام ببناء HiveBox تدريجياً على نفس المستودع yossefbelal1/Hivebox عبر Pull Requests.',
+    'اتباع الترتيب التبعي (Dependency-First) بدون حشو Module 2: إبقاء M2 متركزاً على Gate R0، ونقل SQL/NoSQL وAPI AuthZ لـ M3، وجسر Nginx وSystem Design قبل AWS وManual Provisioning في M4، ثم KMS وDistributed Systems وOTel في M5، وError Budgets وIstio/AIOps/MLOps (مفاهيمي) في M6.'
   ]
 };
 
@@ -938,6 +939,14 @@ def get_temperature():
             hint: 'شغّل pytest --cov=src --cov-report=term-missing لملاحظة الأسطر غير المختبرة.',
             estimatedHours: 2.5,
             done: false
+          },
+          {
+            id: 'm3-2-s5',
+            text: 'عقود الـ API (AuthN/AuthZ, Idempotency, 429) + أساسيات SQL/NoSQL ومحاكاة DB + CI Caching + وعي AI Agents فوق CI',
+            details: 'تغطية اختبارات الصلاحيات وحدود المعدل، وفهم PostgreSQL مقابل Valkey قبل التخزين الفعلي، وتسريع CI بالـ caching الآمن، ومقارنة Jenkinsfile مع GitHub Actions',
+            hint: 'اختبر 401/403 و 429 Retry-After عبر pytest mocks ولا تدمج كود AI قبل مرور gitleaks و Trivy.',
+            estimatedHours: 2,
+            done: false
           }
         ]
       },
@@ -1169,8 +1178,8 @@ git push origin v0.1.0`,
     cardTheme: 'from-[#1E3A8A] via-[#172554] to-[#0F172A]',
     techIcons: ['kubernetes', 'prometheus', 'aws', 'nginx'],
     sections: [
-      { title: '12-Factor & Kubernetes Core', topicIds: ['m4-1', 'm4-2'] },
-      { title: 'Observability, AWS Core & System Design Part 2', topicIds: ['m4-3', 'm4-4', 'm4-5'] },
+      { title: '12-Factor، جسر Nginx HTTP Routing و Kubernetes Core', topicIds: ['m4-1', 'm4-2'] },
+      { title: 'Observability، System Design (قبل السحابة) ثم AWS Core & Provisioning اليدوي', topicIds: ['m4-3', 'm4-5', 'm4-4'] },
       { title: 'تسليم HiveBox Phase 4', topicIds: ['m4-6'] }
     ],
     topics: [
@@ -1442,6 +1451,14 @@ docker push <acct>.dkr.ecr.us-east-1.amazonaws.com/hivebox:v0.2.0`,
             details: 'تطبيق نشر خدمة بسيطة خلف Load Balancer على AWS',
             hint: 'احرص على حذف الموارد المؤقتة (Cleanup) فور إنهاء اللاب لتفادي أي تكاليف.',
             estimatedHours: 3,
+            done: false
+          },
+          {
+            id: 'm4-4-s5',
+            text: 'جسر Nginx->FastAPI + Provisioning يدوي كامل (CIDR, Route Tables, NAT, TLS, S3) وهدمه قبل Terraform + وعي OpenShift/OpenStack',
+            details: 'توجيه Nginx محلياً إلى FastAPI قبل Ingress-Nginx، ثم بناء وهدم VPC/Subnet/NAT/VM يدوياً مع Cost Checklist واختبار SIGTERM/cgroups',
+            hint: 'لا تبدأ Terraform في Module 5 قبل إنشاء الشبكة يدوياً وفحصها وهدمها بتكلفة $0.',
+            estimatedHours: 2.5,
             done: false
           }
         ]
@@ -1793,6 +1810,14 @@ terraform plan -out=tfplan && terraform apply tfplan`,
             hint: 'شغّل terrascan scan -t aws -d infra/ لمراجعة أي ثغرات في الإعدادات.',
             estimatedHours: 3.5,
             done: false
+          },
+          {
+            id: 'm5-3-s5',
+            text: 'تشفير KMS لحالة Terraform/S3 + مفاهيم Distributed Systems (CAP/Replication) و OpenTelemetry + Ansible و Multi-Cloud و Serverless',
+            details: 'تأمين Remote State عبر KMS، وفهم الاتساق والتكرار والتقسيم قبل الكاش/التخزين، وربط trace_id بمفاهيم OTel، ومقارنة Ansible/Multi-Cloud/Serverless مفاهيمياً',
+            hint: 'تأكد من عدم فرض Serverless قبل فهم VPC والحدود الزمنية أو فرض Ansible Lab ثقيل أثناء Core.',
+            estimatedHours: 2.5,
+            done: false
           }
         ]
       },
@@ -2090,6 +2115,14 @@ spec:
             hint: 'استعمل argocd app history و argocd app rollback عند تجربة التراجع.',
             estimatedHours: 3.5,
             done: false
+          },
+          {
+            id: 'm6-3-s5',
+            text: 'حساب Error Budgets و Incident Lifecycle عملياً + مفاهيم Istio Service Mesh و Monitoring->AIOps و CI->MLOps و LLM->RAG',
+            details: 'تطبيق معادلة Error Budget وتجربة rollback، مع استيعاب مفاهيمي فقط (دون مختبرات ثقيلة) لـ Istio و AIOps/MCP و MLOps و RAG تمهيداً لما بعد Gate R5',
+            hint: 'أبقِ MLOps و RAG و Istio على مستوى Conceptual في M6 وأجّل البناء الكامل لما بعد M7.',
+            estimatedHours: 2,
+            done: false
           }
         ]
       },
@@ -2238,9 +2271,9 @@ terraform apply -> GitHub Actions CI/CD -> GHCR -> Argo CD -> K8s + AI Inference
           },
           {
             id: 'm7-1-s4',
-            text: 'إجراء اختبار ضغط وتحقق أمني شامل (Trivy + K8s Hardening) للـ Capstone',
-            details: 'توثيق نتائج الأداء والاستقرار في ملف README النهائي',
-            hint: 'وثّق نتائج التوسع التلقائي (HPA scaling) ولقطات Grafana في README.',
+            text: 'إجراء اختبار ضغط وتحقق أمني شامل (Trivy + K8s Hardening) + قالب Golden Path مبسط للـ Capstone',
+            details: 'توثيق نتائج الأداء والاستقرار وإرفاق قالب CI/Kustomize قابل لإعادة الاستخدام دون بناء Backstage IDP ثقيل',
+            hint: 'وثّق نتائج التوسع التلقائي (HPA scaling) ولقطات Grafana في README مع قالب Golden Path واضح.',
             estimatedHours: 3.5,
             done: false
           }

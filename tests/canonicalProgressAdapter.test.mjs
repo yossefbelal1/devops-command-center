@@ -377,4 +377,38 @@ test('parses real canonical progress.json reference snapshot if available in sib
   assert.equal(adapted.hivebox.phasesById['hb-2'].status, 'Completed');
   assert.equal(adapted.quizzes.byModuleId['module-1'].status, 'Completed');
   assert.equal(adapted.quizzes.byModuleId['module-2'].status, 'Not Started');
+  assert.equal(adapted.modulesById['module-2'].officialPracticalLabs.length, 0);
+  assert.ok(adapted.modulesById['module-2'].extensionLabs.some((l) => l.id === 'm2-python-libs-recall'));
+});
+
+test('separates official_practical_labs from extension_labs when completion_manifest uses Track A/B split', () => {
+  const doc = makeMinimalCanonicalDoc({
+    items: [
+      { id: 'module-02', category: 'module', title: 'M2', track: 'Track A: Original Roadmap', status: 'In Progress', applicable: true },
+      { id: 'sec-2-1', category: 'section', title: '2.1', track: 'Track A: Original Roadmap', status: 'Reviewed', applicable: true },
+      { id: 'quiz-m2', category: 'quiz', title: 'Quiz M2', track: 'Track A: Original Roadmap', status: 'Completed', applicable: true },
+      { id: 'interview-m2', category: 'interview', title: 'Interview M2', track: 'Track A: Original Roadmap', status: 'Completed', applicable: true },
+      { id: 'hivebox-phase-2', category: 'hivebox', title: 'HB2', track: 'Track A: Original Roadmap', status: 'Completed', applicable: true },
+      { id: 'm2-python-libs-recall', category: 'supporting', title: 'Python Libs Lab', track: 'Track B: SRE Dev Extension', status: 'Completed', applicable: true },
+      { id: 'm2-bash-healthcheck-lab', category: 'supporting', title: 'Bash Lab', track: 'Track B: Required SRE Dev Practice', status: 'Not Started', applicable: true }
+    ],
+    completion_manifest: {
+      modules: {
+        'module-02': {
+          official_sections: ['sec-2-1'],
+          extension_sections: [],
+          official_practical_labs: [],
+          extension_labs: ['m2-python-libs-recall', 'm2-bash-healthcheck-lab'],
+          module_quiz: 'quiz-m2',
+          module_interview: 'interview-m2',
+          hivebox_phase: 'hivebox-phase-2'
+        }
+      }
+    }
+  });
+  const adapted = adaptCanonicalProgress(doc);
+  const mod2 = adapted.modulesById['module-2'];
+  assert.equal(mod2.officialPracticalLabs.length, 0);
+  assert.equal(mod2.extensionLabs.length, 2);
+  assert.equal(mod2.allGatesCompleted, true);
 });
