@@ -462,11 +462,24 @@ function buildModuleBreakdown(moduleNum, itemsById, allItems, manifestModules) {
     ? itemsById.get(spec.module_interview) || null
     : itemsById.get(`interview-m${moduleNum}`) || null;
 
-  const practicalLabs = spec?.practical_labs
-    ? spec.practical_labs.map((id) => itemsById.get(id)).filter(Boolean)
+  const officialPracticalLabs = Array.isArray(spec?.official_practical_labs)
+    ? spec.official_practical_labs.map((id) => itemsById.get(id)).filter(Boolean)
+    : Array.isArray(spec?.practical_labs)
+    ? spec.practical_labs
+        .map((id) => itemsById.get(id))
+        .filter((it) => Boolean(it) && it.track === 'Track A: Original Roadmap')
+    : [];
+
+  const extensionLabs = Array.isArray(spec?.extension_labs)
+    ? spec.extension_labs.map((id) => itemsById.get(id)).filter(Boolean)
+    : Array.isArray(spec?.practical_labs)
+    ? spec.practical_labs
+        .map((id) => itemsById.get(id))
+        .filter((it) => Boolean(it) && it.track !== 'Track A: Original Roadmap')
     : allItems.filter(
         (i) =>
           (i.category === 'lab' || i.category === 'supporting') &&
+          i.track !== 'Track A: Original Roadmap' &&
           (i.id === `lab-m${moduleNum}` || i.id.startsWith(`m${moduleNum}-`))
       );
 
@@ -502,7 +515,7 @@ function buildModuleBreakdown(moduleNum, itemsById, allItems, manifestModules) {
   const quizDone = !quizItem || !quizItem.applicable || isCanonicalItemCompleted(quizItem);
   const interviewDone =
     !interviewItem || !interviewItem.applicable || isCanonicalItemCompleted(interviewItem);
-  const labsDone = practicalLabs.every((l) => !l.applicable || isCanonicalItemCompleted(l));
+  const labsDone = officialPracticalLabs.every((l) => !l.applicable || isCanonicalItemCompleted(l));
   const hiveboxDone =
     !hiveboxItem || !hiveboxItem.applicable || isCanonicalItemCompleted(hiveboxItem);
 
@@ -523,7 +536,9 @@ function buildModuleBreakdown(moduleNum, itemsById, allItems, manifestModules) {
     extensionSummary,
     quizItem,
     interviewItem,
-    practicalLabs,
+    officialPracticalLabs,
+    extensionLabs,
+    practicalLabs: officialPracticalLabs,
     hiveboxItem,
     governanceNote: hiveboxItem?.governance_note || moduleItem?.governance_note || null,
     allGatesCompleted: sectionsDone && quizDone && interviewDone && labsDone && hiveboxDone

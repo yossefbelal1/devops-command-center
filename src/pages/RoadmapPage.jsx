@@ -374,7 +374,7 @@ export function RoadmapPage({
 
                   {/* Track B Extensions, Supporting/Labs, Quiz, Interview, HiveBox */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                    {modCanon.extensionSections.length > 0 && (
+                    {(modCanon.extensionSections.length > 0 || (modCanon.extensionLabs || []).length > 0) && (
                       <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
                         <div className="text-xs font-extrabold text-slate-900">
                           Track B: SRE Dev Extension ({modCanon.extensionSummary.completed}/{modCanon.extensionSummary.total})
@@ -389,19 +389,28 @@ export function RoadmapPage({
                               <StatusBadge status={ext.status} type="canonical" />
                             </div>
                           ))}
+                          {(modCanon.extensionLabs || []).map((lab) => (
+                            <div
+                              key={lab.id}
+                              className="flex items-center justify-between gap-2 text-[11px] bg-white px-2.5 py-1.5 rounded-xl border border-dashed border-slate-300"
+                            >
+                              <span className="font-semibold text-slate-700 truncate">{lab.title}</span>
+                              <StatusBadge status={lab.status} type="canonical" />
+                            </div>
+                          ))}
                         </div>
                       </div>
                     )}
 
                     <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
                       <div className="text-xs font-extrabold text-slate-900">
-                        بوابات الإغلاق والمشاريع (Quiz / Interview / Labs / HiveBox)
+                        بوابات الإغلاق الرسمية والمشاريع (Quiz / Interview / HiveBox)
                       </div>
                       <div className="space-y-1.5">
                         {[
                           modCanon.quizItem,
                           modCanon.interviewItem,
-                          ...(modCanon.practicalLabs || []),
+                          ...(modCanon.officialPracticalLabs || []),
                           modCanon.hiveboxItem
                         ]
                           .filter(Boolean)
