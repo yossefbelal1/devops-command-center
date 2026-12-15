@@ -15,6 +15,8 @@ import {
   XCircle
 } from 'lucide-react';
 import { QUIZ_MODULES } from '../data/quizData';
+import { useLanguage } from '../context/LanguageContext';
+import { localizeQuizModules } from '../i18n/localizeData';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { CanonicalSyncBanner } from '../components/ui/CanonicalSyncBanner';
@@ -27,6 +29,10 @@ const DIFFICULTY_STYLES = {
 };
 
 export function QuizPage({ appState, canonical, canonicalLoading = false, actions }) {
+  const { language, isArabic, t, enContent } = useLanguage();
+  const PrevArrow = isArabic ? ArrowRight : ArrowLeft;
+  const NextArrow = isArabic ? ArrowLeft : ArrowRight;
+
   const [activeModuleId, setActiveModuleId] = useState(null);
   const [questionIdx, setQuestionIdx] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
@@ -40,9 +46,14 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
   const [secondsLeft, setSecondsLeft] = useState(90);
   const [questionStartMs, setQuestionStartMs] = useState(() => Date.now());
 
+  const localizedQuizModules = useMemo(
+    () => localizeQuizModules(QUIZ_MODULES, language, enContent),
+    [language, enContent]
+  );
+
   const activeModule = useMemo(
-    () => QUIZ_MODULES.find((m) => m.moduleId === activeModuleId) || null,
-    [activeModuleId]
+    () => localizedQuizModules.find((m) => m.moduleId === activeModuleId) || null,
+    [localizedQuizModules, activeModuleId]
   );
 
   const moduleProgress = useMemo(
@@ -56,18 +67,20 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
     return ['all', ...Array.from(set)];
   }, [activeModule]);
 
+  const effectiveTopicFilter = availableTopics.includes(topicFilter) ? topicFilter : 'all';
+
   const filteredQuestions = useMemo(() => {
     if (!activeModule) return [];
     return (activeModule.questions || []).filter((q) => {
       if (difficultyFilter !== 'all' && q.difficulty !== difficultyFilter) return false;
-      if (topicFilter !== 'all' && q.topic !== topicFilter) return false;
+      if (effectiveTopicFilter !== 'all' && q.topic !== effectiveTopicFilter) return false;
       if (retryIncorrectOnly) {
         const st = moduleProgress[q.id];
         return !st?.solved;
       }
       return true;
     });
-  }, [activeModule, difficultyFilter, topicFilter, retryIncorrectOnly, moduleProgress]);
+  }, [activeModule, difficultyFilter, effectiveTopicFilter, retryIncorrectOnly, moduleProgress]);
 
   const currentQuestion = filteredQuestions[questionIdx] || null;
   const currentQState = currentQuestion ? moduleProgress[currentQuestion.id] || null : null;
@@ -106,7 +119,7 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
     let totalSolved = 0;
     let completedModules = 0;
 
-    QUIZ_MODULES.forEach((mod) => {
+    localizedQuizModules.forEach((mod) => {
       const modProg = appState.quizzes?.[mod.moduleId] || {};
       const qCount = mod.questions.length;
       const solvedCount = mod.questions.filter((q) => modProg[q.id]?.solved === true).length;
@@ -116,7 +129,16 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
     });
 
     return { totalQuestions, totalSolved, completedModules };
-  }, [appState.quizzes]);
+  }, [localizedQuizModules, appState.quizzes]);
+
+  const difficultyLabel = (diff) => {
+    if (isArabic) {
+      if (diff === 'Easy') return 'سهل (Easy)';
+      if (diff === 'Medium') return 'متوسط (Medium)';
+      if (diff === 'Hard') return 'صعب (Hard)';
+    }
+    return diff;
+  };
 
   const openModuleQuiz = (modId, incorrectOnly = false) => {
     setActiveModuleId(modId);
@@ -178,8 +200,8 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
             onClick={() => setActiveModuleId(null)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-bold transition"
           >
-            <ArrowRight className="w-4 h-4" />
-            <span>العودة لقائمة الكويزات</span>
+            <PrevArrow className="w-4 h-4" />
+            <span>{t('العودة لقائمة الكويزات', 'Back to Quiz Modules')}</span>
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -196,20 +218,28 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
               }`}
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Retry Incorrect Questions Only</span>
+              <span>{t('إعادة الأسئلة الخاطئة فقط', 'Retry Incorrect Questions Only')}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setTimerEnabled((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-mono font-bold transition ${
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition ${
                 timerEnabled
                   ? 'bg-blue-600 text-white border-blue-600'
                   : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
             >
               <Clock className="w-3.5 h-3.5" />
-              <span>{timerEnabled ? `مؤقت: ${secondsLeft}s` : 'تفعيل مؤقت السؤال'}</span>
+              <span>
+                {timerEnabled ? (
+                  <>
+                    {t('مؤقت:', 'Timer:')} <span className="font-mono">{secondsLeft}s</span>
+                  </>
+                ) : (
+                  t('تفعيل مؤقت السؤال', 'Enable Question Timer')
+                )}
+              </span>
             </button>
           </div>
         </div>
@@ -228,11 +258,19 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
               {isModuleComplete ? (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-900 text-xs font-bold">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>✅ مكتمل ({solvedInModule}/{totalInModule})</span>
+                  <span>
+                    ✅ {t('مكتمل', 'Completed')}{' '}
+                    <span className="font-mono">
+                      ({solvedInModule}/{totalInModule})
+                    </span>
+                  </span>
                 </span>
               ) : (
-                <span className="px-3 py-1 rounded-full bg-white border border-blue-200 font-mono text-xs font-bold text-blue-700">
-                  المحلول بنجاح: {solvedInModule} / {totalInModule}
+                <span className="px-3 py-1 rounded-full bg-white border border-blue-200 text-xs font-bold text-blue-700">
+                  {t('المحلول بنجاح:', 'Solved:')}{' '}
+                  <span className="font-mono">
+                    {solvedInModule} / {totalInModule}
+                  </span>
                 </span>
               )}
             </div>
@@ -248,27 +286,27 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
                 setDifficultyFilter(e.target.value);
                 setQuestionIdx(0);
               }}
-              aria-label="تصفية الصعوبة"
+              aria-label={t('تصفية الصعوبة', 'Filter difficulty')}
               className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700"
             >
-              <option value="all">كل المستويات</option>
-              <option value="Easy">Easy</option>
-              <option value="Medium">Medium</option>
-              <option value="Hard">Hard</option>
+              <option value="all">{t('كل المستويات', 'All Difficulties')}</option>
+              <option value="Easy">{difficultyLabel('Easy')}</option>
+              <option value="Medium">{difficultyLabel('Medium')}</option>
+              <option value="Hard">{difficultyLabel('Hard')}</option>
             </select>
 
             <select
-              value={topicFilter}
+              value={effectiveTopicFilter}
               onChange={(e) => {
                 setTopicFilter(e.target.value);
                 setQuestionIdx(0);
               }}
-              aria-label="تصفية الموضوع"
+              aria-label={t('تصفية الموضوع', 'Filter topic')}
               className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 max-w-xs"
             >
-              {availableTopics.map((t) => (
-                <option key={t} value={t}>
-                  {t === 'all' ? 'كل المواضيع' : t}
+              {availableTopics.map((topicVal) => (
+                <option key={topicVal} value={topicVal}>
+                  {topicVal === 'all' ? t('كل المواضيع', 'All Topics') : topicVal}
                 </option>
               ))}
             </select>
@@ -281,15 +319,24 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
             icon={CheckCircle2}
             title={
               retryIncorrectOnly
-                ? 'لا توجد أسئلة خاطئة أو غير محلولة في هذا الفلتر!'
-                : 'لا توجد أسئلة مطابقة للفلتر الحالي'
+                ? t(
+                    'لا توجد أسئلة خاطئة أو غير محلولة في هذا الفلتر!',
+                    'No incorrect or unsolved questions in this filter!'
+                  )
+                : t('لا توجد أسئلة مطابقة للفلتر الحالي', 'No questions match the current filter')
             }
             description={
               retryIncorrectOnly
-                ? 'أحسنت! تم حل جميع الأسئلة المطابقة بنجاح بدون كشف.'
-                : 'غيّر فلاتر الصعوبة أو الموضوع لعرض الأسئلة.'
+                ? t(
+                    'أحسنت! تم حل جميع الأسئلة المطابقة بنجاح بدون كشف.',
+                    'Great work! All matching questions were solved without revealing answers.'
+                  )
+                : t(
+                    'غيّر فلاتر الصعوبة أو الموضوع لعرض الأسئلة.',
+                    'Change the difficulty or topic filters to display questions.'
+                  )
             }
-            actionLabel="عرض كل أسئلة الموديول"
+            actionLabel={t('عرض كل أسئلة الموديول', 'Show All Module Questions')}
             onAction={() => {
               setRetryIncorrectOnly(false);
               setDifficultyFilter('all');
@@ -301,30 +348,33 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
           <div className="glass-v5 rounded-3xl p-6 sm:p-8 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold">
-                  سؤال {questionIdx + 1} من {filteredQuestions.length}
+                <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">
+                  {t('سؤال', 'Question')}{' '}
+                  <span className="font-mono">
+                    {questionIdx + 1} / {filteredQuestions.length}
+                  </span>
                 </span>
                 <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">
                   {currentQuestion.topic}
                 </span>
                 <span
-                  className={`px-2.5 py-1 rounded-lg border text-xs font-mono font-bold ${
+                  className={`px-2.5 py-1 rounded-lg border text-xs font-bold ${
                     DIFFICULTY_STYLES[currentQuestion.difficulty] || DIFFICULTY_STYLES.Medium
                   }`}
                 >
-                  {currentQuestion.difficulty}
+                  {difficultyLabel(currentQuestion.difficulty)}
                 </span>
               </div>
 
               {isSolved ? (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 border-l-4 border-emerald-500 text-emerald-900 text-xs font-bold">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 border-s-4 border-emerald-500 text-emerald-900 text-xs font-bold">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>✅ مكتمل</span>
+                  <span>✅ {t('مكتمل', 'Completed')}</span>
                 </span>
               ) : isRevealed ? (
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">
                   <Eye className="w-3.5 h-3.5" />
-                  <span>مكشوف (غير محسوب كمكتمل)</span>
+                  <span>{t('مكشوف (غير محسوب كمكتمل)', 'Revealed (Not Counted)')}</span>
                 </span>
               ) : null}
             </div>
@@ -343,7 +393,7 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
                 if (canShowFeedback) {
                   if (idx === currentQuestion.correctIndex) {
                     optionClass =
-                      'bg-emerald-500/10 border-emerald-500 border-l-4 text-emerald-950 font-bold';
+                      'bg-emerald-500/10 border-emerald-500 border-s-4 text-emerald-950 font-bold';
                   } else if (isSelected) {
                     optionClass = 'bg-rose-50 border-rose-400 text-rose-900 font-bold';
                   } else {
@@ -360,7 +410,7 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
                     type="button"
                     disabled={isSolved || isRevealed}
                     onClick={() => setSelectedOption(idx)}
-                    className={`w-full text-right p-4 rounded-2xl border transition flex items-start gap-3 ${optionClass}`}
+                    className={`w-full text-start p-4 rounded-2xl border transition flex items-start gap-3 ${optionClass}`}
                   >
                     <span className="w-6 h-6 rounded-lg bg-slate-100 border border-slate-200 font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 text-slate-700">
                       {String.fromCharCode(65 + idx)}
@@ -381,7 +431,7 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
                     onClick={handleSubmitAnswer}
                     className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-xs font-bold transition shadow-sm"
                   >
-                    تأكيد الإجابة (Submit)
+                    {t('تأكيد الإجابة (Submit)', 'Submit Answer')}
                   </button>
                 )}
 
@@ -391,7 +441,9 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold transition"
                 >
                   <Lightbulb className="w-3.5 h-3.5" />
-                  <span>{showHint ? 'إخفاء التلميح' : 'تلميح (Hint)'}</span>
+                  <span>
+                    {showHint ? t('إخفاء التلميح', 'Hide Hint') : t('تلميح (Hint)', 'Show Hint')}
+                  </span>
                 </button>
 
                 {!isSolved && !isRevealed && (
@@ -401,7 +453,7 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    <span>إظهار الإجابة (Reveal Answer)</span>
+                    <span>{t('إظهار الإجابة (Reveal Answer)', 'Reveal Answer')}</span>
                   </button>
                 )}
 
@@ -412,7 +464,7 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-bold transition"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>أعد المحاولة لحلها بنفسك</span>
+                    <span>{t('أعد المحاولة لحلها بنفسك', 'Retry Question Yourself')}</span>
                   </button>
                 )}
               </div>
@@ -424,8 +476,8 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
                   onClick={() => setQuestionIdx((i) => Math.max(0, i - 1))}
                   className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 text-xs font-bold text-slate-700"
                 >
-                  <ArrowRight className="w-3.5 h-3.5" />
-                  <span>السابق</span>
+                  <PrevArrow className="w-3.5 h-3.5" />
+                  <span>{t('السابق', 'Previous')}</span>
                 </button>
                 <button
                   type="button"
@@ -435,15 +487,15 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
                   }
                   className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-900 hover:bg-blue-700 disabled:opacity-40 text-xs font-bold text-white"
                 >
-                  <span>التالي</span>
-                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>{t('التالي', 'Next')}</span>
+                  <NextArrow className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
 
             {showHint && (
               <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 leading-relaxed">
-                <strong className="block mb-1">تلميح:</strong>
+                <strong className="block mb-1">{t('تلميح:', 'Hint:')}</strong>
                 {currentQuestion.hint}
               </div>
             )}
@@ -463,19 +515,32 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
                   {isSolved ? (
                     <>
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      <span>إجابة صحيحة! تم احتساب السؤال كمكتمل.</span>
+                      <span>
+                        {t(
+                          'إجابة صحيحة! تم احتساب السؤال كمكتمل.',
+                          'Correct answer! This question is marked as solved.'
+                        )}
+                      </span>
                     </>
                   ) : isRevealed ? (
                     <>
                       <ShieldAlert className="w-4 h-4 text-amber-600" />
                       <span>
-                        تم كشف الإجابة الصحيحة — هذا السؤال لم يُحتسب كمكتمل؛ أعد المحاولة واختر الإجابة الصحيحة بنفسك.
+                        {t(
+                          'تم كشف الإجابة الصحيحة — هذا السؤال لم يُحتسب كمكتمل؛ أعد المحاولة واختر الإجابة الصحيحة بنفسك.',
+                          'Answer revealed — this question is not counted as solved; retry and select the correct answer yourself.'
+                        )}
                       </span>
                     </>
                   ) : (
                     <>
                       <XCircle className="w-4 h-4 text-rose-600" />
-                      <span>إجابة غير دقيقة — راجع التفسير وأعد المحاولة.</span>
+                      <span>
+                        {t(
+                          'إجابة غير دقيقة — راجع التفسير وأعد المحاولة.',
+                          'Incorrect answer — review the explanation and try again.'
+                        )}
+                      </span>
                     </>
                   )}
                 </div>
@@ -508,10 +573,13 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
             <span>INTERVIEW QUIZ BANK • 7 MODULES × 15 MCQS = {globalStats.totalQuestions} QUESTIONS</span>
           </span>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900">
-            بنك اختبارات المقابلات التفاعلي
+            {t('بنك اختبارات المقابلات التفاعلي', 'Interactive Interview Quiz Bank')}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600">
-            تدريب محلي تفاعلي — بينما تُقرأ حالة إغلاق الاختبارات والمقابلات الرسمية (Canonical) من progress.json للقراءة فقط.
+            {t(
+              'تدريب محلي تفاعلي — بينما تُقرأ حالة إغلاق الاختبارات والمقابلات الرسمية (Canonical) من progress.json للقراءة فقط.',
+              'Interactive local practice bank — official quiz & interview completion gates are synced read-only from progress.json.'
+            )}
           </p>
           {canonical?.available && (
             <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono">
@@ -527,7 +595,7 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
 
         <div className="bg-white/90 rounded-2xl p-4 border border-blue-100 min-w-[230px] space-y-2">
           <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-            <span>التدريب المحلي المحلول</span>
+            <span>{t('التدريب المحلي المحلول', 'Local Practice Solved')}</span>
             <span className="font-mono text-blue-700">
               {globalStats.totalSolved}/{globalStats.totalQuestions}
             </span>
@@ -538,14 +606,17 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
             size="sm"
             showPercentage
           />
-          <div className="text-[11px] font-mono text-slate-500">
-            موديولات التدريب: {globalStats.completedModules} / {QUIZ_MODULES.length}
+          <div className="text-[11px] text-slate-500">
+            {t('موديولات التدريب:', 'Completed modules:')}{' '}
+            <span className="font-mono">
+              {globalStats.completedModules} / {localizedQuizModules.length}
+            </span>
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {QUIZ_MODULES.map((mod) => {
+        {localizedQuizModules.map((mod) => {
           const modProg = appState.quizzes?.[mod.moduleId] || {};
           const total = mod.questions.length;
           const solved = mod.questions.filter((q) => modProg[q.id]?.solved === true).length;
@@ -571,7 +642,7 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
               key={mod.id}
               className={`rounded-3xl p-6 flex flex-col justify-between gap-4 transition-all ${
                 isComplete
-                  ? 'bg-emerald-500/10 border-l-4 border-emerald-500 text-slate-900'
+                  ? 'bg-emerald-500/10 border-s-4 border-emerald-500 text-slate-900'
                   : 'glass-v5'
               }`}
             >
@@ -584,7 +655,9 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
                   {isComplete ? (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-900 text-[11px] font-bold">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>✅ مكتمل ({solved}/{total})</span>
+                      <span>
+                        ✅ {t('مكتمل', 'Completed')} <span className="font-mono">({solved}/{total})</span>
+                      </span>
                     </span>
                   ) : (
                     <span className="font-mono text-xs font-bold text-blue-700">
@@ -616,13 +689,17 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
                   <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 text-[10.5px]">
                     {canonQuiz && (
                       <span className="inline-flex items-center gap-1">
-                        <span className="font-bold text-slate-500">Quiz الرسمي:</span>
+                        <span className="font-bold text-slate-500">
+                          {t('Quiz الرسمي:', 'Official Quiz:')}
+                        </span>
                         <StatusBadge status={canonQuiz.status} type="canonical" />
                       </span>
                     )}
                     {canonInterview && (
                       <span className="inline-flex items-center gap-1">
-                        <span className="font-bold text-slate-500">Interview:</span>
+                        <span className="font-bold text-slate-500">
+                          {t('Interview:', 'Interview:')}
+                        </span>
                         <StatusBadge status={canonInterview.status} type="canonical" />
                       </span>
                     )}
@@ -640,18 +717,26 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
                     className="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>{solved > 0 ? 'متابعة الاختبار' : 'بدء الاختبار'}</span>
+                    <span>
+                      {solved > 0 ? t('متابعة الاختبار', 'Continue Quiz') : t('بدء الاختبار', 'Start Quiz')}
+                    </span>
                   </button>
 
                   {wrongOrRevealed > 0 && (
                     <button
                       type="button"
                       onClick={() => openModuleQuiz(mod.moduleId, true)}
-                      title="إعادة المحاولة للأسئلة الخاطئة أو المكشوفة فقط"
+                      title={t(
+                        'إعادة المحاولة للأسئلة الخاطئة أو المكشوفة فقط',
+                        'Retry only incorrect or revealed questions'
+                      )}
                       className="py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold flex items-center gap-1 transition"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
-                      <span>الخاطئة ({wrongOrRevealed})</span>
+                      <span>
+                        {t('الخاطئة', 'Incorrect')}{' '}
+                        <span className="font-mono">({wrongOrRevealed})</span>
+                      </span>
                     </button>
                   )}
 
@@ -659,7 +744,7 @@ export function QuizPage({ appState, canonical, canonicalLoading = false, action
                     <button
                       type="button"
                       onClick={() => actions.resetQuizModule(mod.moduleId, false)}
-                      title="إعادة ضبط كويز هذا الموديول"
+                      title={t('إعادة ضبط كويز هذا الموديول', 'Reset quiz progress for this module')}
                       className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 transition"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />

@@ -5,7 +5,6 @@ import {
   Target,
   Award,
   ExternalLink,
-  CheckCircle2,
   Star,
   RefreshCw,
   FileText,
@@ -23,15 +22,19 @@ import {
   needsReview,
   getDaysSinceReview
 } from '../../services/storage';
+import { useLanguage } from '../../context/LanguageContext';
+import { localizeRoadmapTopic } from '../../i18n/localizeData';
 
 export function SlideOverDrawer({
   isOpen,
   onClose,
-  topic,
+  topic: rawTopic,
   module,
   appState = {},
   actions = {}
 }) {
+  const { language, t, enContent } = useLanguage();
+  const topic = rawTopic ? localizeRoadmapTopic(rawTopic, language, enContent) : null;
   const [noteDraft, setNoteDraft] = useState('');
   const [noteSavedFeedback, setNoteSavedFeedback] = useState(false);
 
@@ -89,8 +92,6 @@ export function SlideOverDrawer({
     setTimeout(() => setNoteSavedFeedback(false), 1800);
   };
 
-  // Canonical completion is strictly read-only from progress.json
-
   return (
     <div
       className="fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-6 bg-slate-950/80"
@@ -138,7 +139,10 @@ export function SlideOverDrawer({
                 {topic.difficulty}
               </span>
               {daysSince !== null && (
-                <span className="font-mono text-slate-500">آخر مراجعة: منذ {daysSince} يوم</span>
+                <span className="text-slate-500">
+                  {t('آخر مراجعة: منذ', 'Last reviewed:')} <span className="font-mono">{daysSince}</span>{' '}
+                  {t('يوم', 'd ago')}
+                </span>
               )}
             </div>
           </div>
@@ -146,7 +150,7 @@ export function SlideOverDrawer({
           <button
             type="button"
             onClick={onClose}
-            aria-label="إغلاق النافذة"
+            aria-label={t('إغلاق النافذة', 'Close drawer')}
             className="min-h-[44px] min-w-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors duration-150 shrink-0"
           >
             <X className="w-4 h-4" />
@@ -158,7 +162,10 @@ export function SlideOverDrawer({
           {reviewDue && (
             <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-amber-900 font-bold">
-                مضى أكثر من 30 يوماً منذ آخر مراجعة لهذا الموضوع — يوصى بمراجعة سريعة لتثبيت الإتقان.
+                {t(
+                  'مضى أكثر من 30 يوماً منذ آخر مراجعة لهذا الموضوع — يوصى بمراجعة سريعة لتثبيت الإتقان.',
+                  'Over 30 days since this topic was last reviewed — a quick review is recommended to reinforce mastery.'
+                )}
               </div>
               <button
                 type="button"
@@ -166,25 +173,27 @@ export function SlideOverDrawer({
                 className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-colors duration-150"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>تمت المراجعة</span>
+                <span>{t('تمت المراجعة', 'Mark Reviewed')}</span>
               </button>
             </div>
           )}
 
-          {/* SECTION 1 — الشرح والمفاهيم والـ Best Practices */}
+          {/* SECTION 1 — Concepts & Best Practices */}
           <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
             <div className="flex items-center gap-2 text-xs font-extrabold text-blue-700">
               <span className="w-6 h-6 rounded-lg bg-blue-600 text-white font-mono text-[11px] flex items-center justify-center shrink-0">
                 1
               </span>
               <Target className="w-4 h-4 shrink-0" />
-              <span>الشرح والمفاهيم والـ Best Practices</span>
+              <span>{t('الشرح والمفاهيم والـ Best Practices', 'Concepts & Best Practices')}</span>
             </div>
 
             {topic.objectives?.length > 0 && (
               <div className="space-y-1.5">
-                <div className="text-[11px] font-extrabold text-slate-700">الأهداف التعليمية:</div>
-                <ul className="space-y-1 text-xs text-slate-700 pr-5 list-disc">
+                <div className="text-[11px] font-extrabold text-slate-700">
+                  {t('الأهداف التعليمية:', 'Learning Objectives:')}
+                </div>
+                <ul className="space-y-1 text-xs text-slate-700 ps-5 list-disc">
                   {topic.objectives.map((obj, idx) => (
                     <li key={idx}>{obj}</li>
                   ))}
@@ -197,7 +206,7 @@ export function SlideOverDrawer({
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                   <div className="text-[11px] font-extrabold text-blue-700 flex items-center gap-1">
                     <Layers className="w-3.5 h-3.5" />
-                    <span>المطلوب تنفيذه</span>
+                    <span>{t('المطلوب تنفيذه', 'What You Do')}</span>
                   </div>
                   <p className="text-xs text-slate-700 leading-relaxed">{topic.whatYouDo}</p>
                 </div>
@@ -207,7 +216,7 @@ export function SlideOverDrawer({
                 <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-1">
                   <div className="text-[11px] font-extrabold text-blue-900 flex items-center gap-1">
                     <Award className="w-3.5 h-3.5" />
-                    <span>معيار الإتقان</span>
+                    <span>{t('معيار الإتقان', 'Mastery Criteria')}</span>
                   </div>
                   <p className="text-xs text-slate-700 leading-relaxed">{topic.masteryCriteria}</p>
                 </div>
@@ -217,9 +226,9 @@ export function SlideOverDrawer({
             {bestPracticesList.length > 0 && (
               <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
                 <div className="text-[11px] font-extrabold text-emerald-900">
-                  أفضل الممارسات الهندسية (Best Practices):
+                  {t('أفضل الممارسات الهندسية (Best Practices):', 'Engineering Best Practices:')}
                 </div>
-                <ul className="space-y-1 text-xs text-emerald-950 pr-4 list-disc">
+                <ul className="space-y-1 text-xs text-emerald-950 ps-4 list-disc">
                   {bestPracticesList.map((bp, i) => (
                     <li key={i}>{bp}</li>
                   ))}
@@ -228,14 +237,14 @@ export function SlideOverDrawer({
             )}
           </section>
 
-          {/* SECTION 2 — الأدوات المطلوبة */}
+          {/* SECTION 2 — Required Tools */}
           <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
             <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
               <span className="w-6 h-6 rounded-lg bg-indigo-600 text-white font-mono text-[11px] flex items-center justify-center shrink-0">
                 2
               </span>
               <Wrench className="w-4 h-4 text-indigo-600 shrink-0" />
-              <span>الأدوات المطلوبة</span>
+              <span>{t('الأدوات المطلوبة', 'Required Tools')}</span>
             </div>
 
             {requiredTools.length > 0 ? (
@@ -250,11 +259,13 @@ export function SlideOverDrawer({
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-slate-500">لا توجد أدوات خاصة مطلوبة لهذا الدرس.</p>
+              <p className="text-xs text-slate-500">
+                {t('لا توجد أدوات خاصة مطلوبة لهذا الدرس.', 'No specific tools required for this lesson.')}
+              </p>
             )}
           </section>
 
-          {/* SECTION 3 — خطوات التنفيذ التفصيلية (Connected Vertical Timeline) */}
+          {/* SECTION 3 — Execution Steps (Connected Vertical Timeline) */}
           <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
@@ -262,7 +273,7 @@ export function SlideOverDrawer({
                   3
                 </span>
                 <ListChecks className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>خطوات التنفيذ التفصيلية</span>
+                <span>{t('خطوات التنفيذ التفصيلية', 'Detailed Execution Steps')}</span>
               </div>
               <span className="text-xs font-mono font-bold text-slate-600">
                 {doneSubCount}/{subtasks.length}
@@ -271,7 +282,7 @@ export function SlideOverDrawer({
 
             <ProgressBar value={subPct} size="sm" showPercentage={false} />
 
-            <div className="relative space-y-3 pr-2">
+            <div className="relative space-y-3 ps-2">
               {subtasks.map((sub, idx) => {
                 const isSubDone =
                   appState.subtasks?.[sub.id] !== undefined ? appState.subtasks[sub.id] : sub.done;
@@ -303,7 +314,7 @@ export function SlideOverDrawer({
                     <div
                       className={`flex-1 p-3 rounded-xl border transition-colors duration-150 ${
                         isSubDone
-                          ? 'bg-emerald-500/10 border-l-4 border-emerald-500 border-emerald-200 text-slate-900'
+                          ? 'bg-emerald-500/10 border-emerald-200 border-s-4 border-s-emerald-500 text-slate-900'
                           : 'bg-slate-50 border-slate-200 text-slate-900'
                       }`}
                     >
@@ -329,7 +340,7 @@ export function SlideOverDrawer({
                           )}
                           {isSubDone && (
                             <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-900 text-[10px] font-bold whitespace-nowrap">
-                              ✅ مكتمل
+                              {t('common.completed')}
                             </span>
                           )}
                         </div>
@@ -341,19 +352,21 @@ export function SlideOverDrawer({
             </div>
           </section>
 
-          {/* SECTION 4 — أمثلة عملية وأوامر التحقق والتقييم */}
+          {/* SECTION 4 — Practical Examples, Verification & Notes */}
           <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
             <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
               <span className="w-6 h-6 rounded-lg bg-slate-900 text-white font-mono text-[11px] flex items-center justify-center shrink-0">
                 4
               </span>
               <Terminal className="w-4 h-4 text-slate-700 shrink-0" />
-              <span>أمثلة عملية وأوامر التحقق والتقييم</span>
+              <span>
+                {t('أمثلة عملية وأوامر التحقق والتقييم', 'Practical Examples, Verification & Evaluation')}
+              </span>
             </div>
 
             {topic.deliverable && (
               <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950">
-                <span className="font-extrabold">المخرج العملي: </span>
+                <span className="font-extrabold">{t('المخرج العملي: ', 'Deliverable: ')}</span>
                 <span>{topic.deliverable}</span>
               </div>
             )}
@@ -369,14 +382,24 @@ export function SlideOverDrawer({
 
             {/* Read-only notice for Execution & Mastery */}
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
-              حالة الإتمام الرسمية للقراءة فقط وتُحدّث عبر خط أنابيب <span className="font-mono font-bold">sre-dev-roadmap</span>.
+              {t(
+                'حالة الإتمام الرسمية للقراءة فقط وتُحدّث عبر خط أنابيب ',
+                'Official completion status is read-only and updated via the '
+              )}
+              <span className="font-mono font-bold">sre-dev-roadmap</span>
+              {t('.', ' pipeline.')}
             </div>
 
             <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-bold text-slate-800">مستوى الثقة (1 – 5)</div>
+                <div className="text-xs font-bold text-slate-800">
+                  {t('مستوى الثقة (1 – 5)', 'Confidence Level (1 – 5)')}
+                </div>
                 <div className="text-[11px] text-slate-500">
-                  تقييم ثقتك في التطبيق العملي وأسئلة المقابلة
+                  {t(
+                    'تقييم ثقتك في التطبيق العملي وأسئلة المقابلة',
+                    'Rate your confidence in practical execution and interview questions'
+                  )}
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
@@ -387,7 +410,7 @@ export function SlideOverDrawer({
                       key={lvl}
                       type="button"
                       onClick={() => actions.setTopicConfidence?.(topic.id, lvl)}
-                      aria-label={`مستوى الثقة ${lvl} من 5`}
+                      aria-label={t(`مستوى الثقة ${lvl} من 5`, `Confidence level ${lvl} of 5`)}
                       className={`min-h-[44px] min-w-[44px] px-2.5 rounded-xl border text-xs font-mono font-bold flex items-center justify-center gap-0.5 transition-colors duration-150 ${
                         confidence === lvl
                           ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
@@ -409,10 +432,12 @@ export function SlideOverDrawer({
               <div className="flex items-center justify-between">
                 <label className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
                   <FileText className="w-4 h-4 text-blue-600" />
-                  <span>ملاحظاتك الشخصية لهذا الموضوع</span>
+                  <span>{t('ملاحظاتك الشخصية لهذا الموضوع', 'Personal Notes for This Topic')}</span>
                 </label>
                 {noteSavedFeedback && (
-                  <span className="text-[11px] font-bold text-emerald-700">تم الحفظ ✓</span>
+                  <span className="text-[11px] font-bold text-emerald-700">
+                    {t('common.saved')}
+                  </span>
                 )}
               </div>
               <textarea
@@ -420,20 +445,25 @@ export function SlideOverDrawer({
                 value={noteDraft}
                 onChange={(e) => setNoteDraft(e.target.value)}
                 onBlur={() => actions.saveTopicNote?.(topic.id, noteDraft)}
-                placeholder="دوّن الأوامر المهمة، نقاط القوة، أو ما واجهته في اللاب..."
+                placeholder={t(
+                  'دوّن الأوامر المهمة، نقاط القوة، أو ما واجهته في اللاب...',
+                  'Jot down key commands, strengths, or lab blockers...'
+                )}
                 className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-blue-500"
               />
             </div>
           </section>
 
-          {/* SECTION 5 — المصادر والفيديوهات المرتبطة */}
+          {/* SECTION 5 — Linked Resources & Videos */}
           <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
             <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
               <span className="w-6 h-6 rounded-lg bg-amber-500 text-white font-mono text-[11px] flex items-center justify-center shrink-0">
                 5
               </span>
               <BookOpen className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>المصادر والفيديوهات المرتبطة ({topic.resources?.length || 0})</span>
+              <span>
+                {t('المصادر والفيديوهات المرتبطة', 'Linked Resources & Videos')} ({topic.resources?.length || 0})
+              </span>
             </div>
 
             {topic.resources?.length > 0 ? (
@@ -459,7 +489,9 @@ export function SlideOverDrawer({
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-slate-500">لا توجد روابط مسجلة لهذا الموضوع.</p>
+              <p className="text-xs text-slate-500">
+                {t('لا توجد روابط مسجلة لهذا الموضوع.', 'No links registered for this topic.')}
+              </p>
             )}
           </section>
         </div>
@@ -473,7 +505,7 @@ export function SlideOverDrawer({
               className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors duration-150"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>حفظ</span>
+              <span>{t('common.save')}</span>
             </button>
           </div>
 
@@ -482,7 +514,7 @@ export function SlideOverDrawer({
             onClick={onClose}
             className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors duration-150"
           >
-            إغلاق
+            {t('common.close')}
           </button>
         </div>
       </div>

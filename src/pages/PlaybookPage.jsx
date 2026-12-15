@@ -1,15 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ChevronDown, Code2, Lightbulb, AlertCircle } from 'lucide-react';
 import { PLAYBOOK_DECISIONS } from '../data/playbookData';
+import { useLanguage } from '../context/LanguageContext';
+import { localizePlaybookDecisions } from '../i18n/localizeData';
 
 export function PlaybookPage() {
+  const { language, t, enContent } = useLanguage();
   const [searchParams] = useSearchParams();
   const stepParam = searchParams.get('step');
   const [openSteps, setOpenSteps] = useState({
     '01': true,
     ...(stepParam ? { [stepParam]: true } : {})
   });
+
+  const decisions = useMemo(
+    () => localizePlaybookDecisions(PLAYBOOK_DECISIONS, language, enContent),
+    [language, enContent]
+  );
 
   useEffect(() => {
     if (stepParam) {
@@ -29,7 +37,10 @@ export function PlaybookPage() {
             ENGINEERING PLAYBOOK • 12 CHRONOLOGICAL DECISIONS
           </span>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-            امتى تستخدم كل أداة؟ (دليل القرارات الهندسية)
+            {t(
+              'امتى تستخدم كل أداة؟ (دليل القرارات الهندسية)',
+              'When to Use Each Tool? (Engineering Playbook)'
+            )}
           </h1>
         </div>
 
@@ -38,27 +49,27 @@ export function PlaybookPage() {
             type="button"
             onClick={() => {
               const all = {};
-              PLAYBOOK_DECISIONS.forEach((d) => {
+              decisions.forEach((d) => {
                 all[d.step] = true;
               });
               setOpenSteps(all);
             }}
             className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50"
           >
-            فتح الكل
+            {t('فتح الكل', 'Expand All')}
           </button>
           <button
             type="button"
             onClick={() => setOpenSteps({})}
             className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50"
           >
-            طي الكل
+            {t('طي الكل', 'Collapse All')}
           </button>
         </div>
       </div>
 
       <div className="space-y-4">
-        {PLAYBOOK_DECISIONS.map((item) => {
+        {decisions.map((item) => {
           const isOpen = !!openSteps[item.step];
           return (
             <div
@@ -98,26 +109,32 @@ export function PlaybookPage() {
                   <div className="p-5 pt-2 border-t border-slate-100 space-y-4 text-xs sm:text-sm">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
-                        <strong className="text-slate-900 block mb-1">المشكلة التي تحلها:</strong>
+                        <strong className="text-slate-900 block mb-1">
+                          {t('المشكلة التي تحلها:', 'Problem Solved:')}
+                        </strong>
                         <p className="text-slate-700 leading-relaxed">{item.whatProblem}</p>
                       </div>
 
                       <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
-                        <strong className="text-slate-900 block mb-1">كيف تعمل داخلياً؟</strong>
+                        <strong className="text-slate-900 block mb-1">
+                          {t('كيف تعمل داخلياً؟', 'How It Works Internally:')}
+                        </strong>
                         <p className="text-slate-700 leading-relaxed">{item.howItWorks}</p>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
-                        <strong className="text-emerald-900 block">متى تستخدمها؟</strong>
+                        <strong className="text-emerald-900 block">
+                          {t('متى تستخدمها؟', 'When to Use It:')}
+                        </strong>
                         <p className="text-slate-800 leading-relaxed">{item.whenToUse}</p>
                       </div>
 
                       <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80 space-y-1">
                         <strong className="text-amber-900 flex items-center gap-1.5">
                           <AlertCircle className="w-3.5 h-3.5" />
-                          <span>متى لا تستخدمها؟</span>
+                          <span>{t('متى لا تستخدمها؟', 'When NOT to Use It:')}</span>
                         </strong>
                         <p className="text-slate-800 leading-relaxed">{item.whenNotToUse}</p>
                       </div>
@@ -127,7 +144,7 @@ export function PlaybookPage() {
                       <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200/70 space-y-1">
                         <strong className="text-blue-900 flex items-center gap-1.5">
                           <Code2 className="w-3.5 h-3.5" />
-                          <span>مثال عملي في مشاريعك:</span>
+                          <span>{t('مثال عملي في مشاريعك:', 'Practical Example in Your Projects:')}</span>
                         </strong>
                         <p className="text-slate-800 leading-relaxed">{item.practicalExample}</p>
                       </div>
@@ -135,7 +152,7 @@ export function PlaybookPage() {
                       <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/70 space-y-1">
                         <strong className="text-indigo-900 flex items-center gap-1.5">
                           <Lightbulb className="w-3.5 h-3.5" />
-                          <span>سيناريو القرار:</span>
+                          <span>{t('سيناريو القرار:', 'Decision Scenario:')}</span>
                         </strong>
                         <p className="text-slate-800 leading-relaxed">{item.decisionScenario}</p>
                       </div>
@@ -143,13 +160,17 @@ export function PlaybookPage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1">
-                        <strong className="text-slate-900 block">المفاضلات (Trade-offs):</strong>
+                        <strong className="text-slate-900 block">
+                          {t('المفاضلات (Trade-offs):', 'Trade-offs:')}
+                        </strong>
                         <p className="text-slate-700 leading-relaxed">{item.tradeOffs}</p>
                       </div>
 
                       <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1">
-                        <strong className="text-slate-900 block">البدائل (Alternatives):</strong>
-                        <p className="text-xs font-mono text-slate-700 leading-relaxed">
+                        <strong className="text-slate-900 block">
+                          {t('البدائل (Alternatives):', 'Alternatives:')}
+                        </strong>
+                        <p className="text-xs text-slate-700 leading-relaxed">
                           {item.alternatives}
                         </p>
                       </div>

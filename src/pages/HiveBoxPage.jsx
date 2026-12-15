@@ -23,6 +23,12 @@ import {
   CAPSTONE_PROJECT_DATA,
   CONTAINER_AUDIT_DATA
 } from '../data/hiveboxData';
+import { useLanguage } from '../context/LanguageContext';
+import {
+  localizeCapstoneData,
+  localizeContainerAudit,
+  localizeHiveboxData
+} from '../i18n/localizeData';
 import { computeHiveboxRemainingForecast } from '../services/adaptiveForecast';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { CompletedItemCard, StatusBadge } from '../components/ui/StatusBadge';
@@ -46,6 +52,8 @@ function FiveSectionTimeline({
   commonFailures = [],
   resources = []
 }) {
+  const { t } = useLanguage();
+
   return (
     <div className="p-5 pt-3 border-t border-slate-200 bg-white space-y-6 text-xs">
       {/* Section 1: الشرح والمفاهيم والـ Best Practices */}
@@ -55,23 +63,34 @@ function FiveSectionTimeline({
             1
           </span>
           <Target className="w-4 h-4" />
-          <span>الشرح والمفاهيم والـ Best Practices</span>
+          <span>
+            {t(
+              'الشرح والمفاهيم والـ Best Practices',
+              'Concepts & Engineering Best Practices'
+            )}
+          </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-            <div className="font-extrabold text-slate-900">الهدف والوصف الهندسي</div>
+            <div className="font-extrabold text-slate-900">
+              {t('الهدف والوصف الهندسي', 'Engineering Purpose & Scope')}
+            </div>
             <p className="text-slate-700 leading-relaxed">{purpose}</p>
             {dependencies.length > 0 && (
               <div className="pt-2 border-t border-slate-200/70">
-                <span className="font-bold text-slate-900">المتطلبات السابقة: </span>
+                <span className="font-bold text-slate-900">
+                  {t('المتطلبات السابقة: ', 'Prerequisites: ')}
+                </span>
                 <span className="text-slate-600">{dependencies.join(' • ')}</span>
               </div>
             )}
           </div>
 
           <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200/70 space-y-1.5">
-            <div className="font-extrabold text-blue-900">أفضل الممارسات (Best Practices)</div>
+            <div className="font-extrabold text-blue-900">
+              {t('أفضل الممارسات (Best Practices)', 'Best Practices')}
+            </div>
             {bestPractices.length > 0 ? (
               <ul className="list-disc list-inside text-slate-800 space-y-1 leading-relaxed">
                 {bestPractices.map((bp, i) => (
@@ -80,7 +99,10 @@ function FiveSectionTimeline({
               </ul>
             ) : (
               <p className="text-slate-600">
-                الالتزام بالتسليم التراكمي عبر Pull Requests واختبار كل مخرج قبل الدمج.
+                {t(
+                  'الالتزام بالتسليم التراكمي عبر Pull Requests واختبار كل مخرج قبل الدمج.',
+                  'Deliver incrementally via Pull Requests and verify every deliverable before merging.'
+                )}
               </p>
             )}
           </div>
@@ -94,7 +116,7 @@ function FiveSectionTimeline({
             2
           </span>
           <Wrench className="w-4 h-4" />
-          <span>الأدوات المطلوبة (Required Tools)</span>
+          <span>{t('الأدوات المطلوبة (Required Tools)', 'Required Tools')}</span>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -111,7 +133,7 @@ function FiveSectionTimeline({
         {optionalEnhancements.length > 0 && (
           <div className="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200/70 space-y-1">
             <div className="font-extrabold text-indigo-900">
-              تحسينات اختيارية (Optional Enhancements)
+              {t('تحسينات اختيارية (Optional Enhancements)', 'Optional Enhancements')}
             </div>
             <ul className="list-disc list-inside text-slate-700 space-y-1">
               {optionalEnhancements.map((opt) => (
@@ -129,7 +151,12 @@ function FiveSectionTimeline({
             3
           </span>
           <ListChecks className="w-4 h-4" />
-          <span>خطوات التنفيذ التفصيلية (Execution Timeline + Hints)</span>
+          <span>
+            {t(
+              'خطوات التنفيذ التفصيلية (Execution Timeline + Hints)',
+              'Execution Timeline & Step Hints'
+            )}
+          </span>
         </div>
 
         <TimelineStepList
@@ -148,31 +175,39 @@ function FiveSectionTimeline({
             4
           </span>
           <Terminal className="w-4 h-4" />
-          <span>أمثلة عملية وأوامر التحقق (Examples, Verification &amp; Criteria)</span>
+          <span>
+            {t(
+              'أمثلة عملية وأوامر التحقق (Examples, Verification & Criteria)',
+              'Implementation Examples, CLI Verification & Criteria'
+            )}
+          </span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {exampleImplementation && (
-            <div className="p-4 rounded-2xl bg-[#0B192C] text-slate-100 space-y-2">
+            <div className="p-4 rounded-2xl bg-[#0B192C] text-slate-100 space-y-2" dir="ltr">
               <span className="text-[11px] font-mono font-bold text-blue-300 flex items-center gap-1.5">
                 <Code2 className="w-3.5 h-3.5" />
                 Example Implementation
               </span>
-              <pre className="text-[11px] font-mono leading-relaxed overflow-x-auto text-emerald-300 whitespace-pre-wrap">
+              <pre
+                dir="ltr"
+                className="text-[11px] font-mono leading-relaxed overflow-x-auto text-emerald-300 whitespace-pre-wrap text-start"
+              >
                 {exampleImplementation}
               </pre>
             </div>
           )}
 
           {verificationCommands.length > 0 && (
-            <div className="p-4 rounded-2xl bg-slate-900 text-slate-100 space-y-2">
+            <div className="p-4 rounded-2xl bg-slate-900 text-slate-100 space-y-2" dir="ltr">
               <span className="text-[11px] font-mono font-bold text-amber-300 flex items-center gap-1.5">
                 <Terminal className="w-3.5 h-3.5" />
                 CLI Verification Commands
               </span>
-              <div className="space-y-1.5 font-mono text-[11px] text-slate-200">
+              <div className="space-y-1.5 font-mono text-[11px] text-slate-200" dir="ltr">
                 {verificationCommands.map((cmd) => (
-                  <div key={cmd} className="px-2.5 py-1.5 rounded-lg bg-white/10 overflow-x-auto">
+                  <div key={cmd} className="px-2.5 py-1.5 rounded-lg bg-white/10 overflow-x-auto text-start">
                     $ {cmd}
                   </div>
                 ))}
@@ -185,7 +220,7 @@ function FiveSectionTimeline({
           {acceptanceCriteria.length > 0 && (
             <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-1.5">
               <div className="font-extrabold text-emerald-900">
-                معايير القبول (Acceptance Criteria)
+                {t('معايير القبول (Acceptance Criteria)', 'Acceptance Criteria')}
               </div>
               <ul className="list-disc list-inside text-slate-800 space-y-1">
                 {acceptanceCriteria.map((ac) => (
@@ -198,7 +233,7 @@ function FiveSectionTimeline({
           {definitionOfDone && (
             <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200/70 space-y-1.5">
               <div className="font-extrabold text-blue-900">
-                تعريف الإنجاز (Definition of Done)
+                {t('تعريف الإنجاز (Definition of Done)', 'Definition of Done')}
               </div>
               <p className="text-slate-800 leading-relaxed">{definitionOfDone}</p>
             </div>
@@ -208,7 +243,7 @@ function FiveSectionTimeline({
             <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200/80 space-y-1.5">
               <div className="font-extrabold text-amber-900 flex items-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5" />
-                <span>أخطاء شائعة (Common Failures)</span>
+                <span>{t('أخطاء شائعة (Common Failures)', 'Common Failures')}</span>
               </div>
               <ul className="list-disc list-inside text-slate-800 space-y-1">
                 {commonFailures.map((cf) => (
@@ -227,7 +262,12 @@ function FiveSectionTimeline({
             5
           </span>
           <BookOpen className="w-4 h-4" />
-          <span>المصادر والفيديوهات المرتبطة ({resources.length})</span>
+          <span>
+            {t(
+              `المصادر والفيديوهات المرتبطة (${resources.length})`,
+              `Linked Docs & Guides (${resources.length})`
+            )}
+          </span>
         </div>
 
         {resources.length > 0 ? (
@@ -251,7 +291,9 @@ function FiveSectionTimeline({
             ))}
           </div>
         ) : (
-          <p className="text-slate-500">لا توجد روابط إضافية لهذه المرحلة.</p>
+          <p className="text-slate-500">
+            {t('لا توجد روابط إضافية لهذه المرحلة.', 'No additional links for this phase.')}
+          </p>
         )}
       </section>
     </div>
@@ -271,6 +313,7 @@ export function HiveBoxPage({
   forecast,
   actions
 }) {
+  const { language, isArabic, t, enContent } = useLanguage();
   const [searchParams] = useSearchParams();
   const phaseParam = searchParams.get('phase');
   const [subTab, setSubTab] = useState('hivebox');
@@ -281,6 +324,19 @@ export function HiveBoxPage({
     ...(phaseParam ? { [phaseParam]: true } : {})
   });
   const [capstoneOpen, setCapstoneOpen] = useState(true);
+
+  const hiveboxData = useMemo(
+    () => localizeHiveboxData(HIVEBOX_DATA, language, enContent),
+    [language, enContent]
+  );
+  const capstoneData = useMemo(
+    () => localizeCapstoneData(CAPSTONE_PROJECT_DATA, language, enContent),
+    [language, enContent]
+  );
+  const auditItems = useMemo(
+    () => localizeContainerAudit(CONTAINER_AUDIT_DATA, language, enContent),
+    [language, enContent]
+  );
 
   useEffect(() => {
     if (phaseParam) {
@@ -384,15 +440,19 @@ export function HiveBoxPage({
             HIVEBOX (PHASES 1–6 ITERATIVE MVP) • STANDALONE CAPSTONE • CONTAINER AUDIT
           </span>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-            مشروع HiveBox وتدقيق الحاويات
+            {t('مشروع HiveBox وتدقيق الحاويات', 'HiveBox Project & Container Audit')}
           </h1>
         </div>
 
         <div className="inline-flex flex-wrap bg-white p-1.5 rounded-2xl border border-slate-200 self-start gap-1">
           {[
-            { id: 'hivebox', label: 'HiveBox (6 Phases)', Icon: Box },
+            { id: 'hivebox', label: t('HiveBox (6 مراحل)', 'HiveBox (6 Phases)'), Icon: Box },
             { id: 'capstone', label: 'Phase 7: Capstone', Icon: Sparkles },
-            { id: 'audit', label: `Container Audit (${auditPct}%)`, Icon: ShieldCheck }
+            {
+              id: 'audit',
+              label: `${t('تدقيق الحاويات', 'Container Audit')} (${auditPct}%)`,
+              Icon: ShieldCheck
+            }
           ].map(({ id, label, Icon }) => (
             <button
               key={id}
@@ -445,7 +505,7 @@ export function HiveBoxPage({
               onClick={() => prevNavPhase && jumpToNavPhase(prevNavPhase.id)}
               className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 text-xs font-bold text-slate-800 transition-colors duration-150"
             >
-              → المرحلة السابقة
+              {t('→ المرحلة السابقة', '← Previous Phase')}
             </button>
             <button
               type="button"
@@ -453,7 +513,7 @@ export function HiveBoxPage({
               onClick={() => nextNavPhase && jumpToNavPhase(nextNavPhase.id)}
               className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-blue-700 disabled:opacity-40 text-xs font-bold text-white transition-colors duration-150"
             >
-              المرحلة التالية ←
+              {t('المرحلة التالية ←', 'Next Phase →')}
             </button>
           </div>
         </div>
@@ -467,7 +527,7 @@ export function HiveBoxPage({
               <div className="space-y-2 max-w-3xl">
                 <div className="flex flex-wrap items-center gap-2">
                   <a
-                    href={HIVEBOX_DATA.repoUrl}
+                    href={hiveboxData.repoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 text-white text-[11px] font-mono font-bold hover:bg-blue-700 transition-colors duration-150"
@@ -477,37 +537,54 @@ export function HiveBoxPage({
                     <ExternalLink className="w-3 h-3" />
                   </a>
                   <a
-                    href={HIVEBOX_DATA.officialSpecUrl}
+                    href={hiveboxData.officialSpecUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:underline"
                   >
-                    <span>المواصفة الرسمية</span>
+                    <span>{t('المواصفة الرسمية', 'Official Spec')}</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
-                <h2 className="text-xl font-extrabold text-slate-900">{HIVEBOX_DATA.title}</h2>
+                <h2 className="text-xl font-extrabold text-slate-900">{hiveboxData.title}</h2>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  {HIVEBOX_DATA.overview}
+                  {hiveboxData.overview}
                 </p>
               </div>
 
               <div className="bg-white rounded-2xl p-4 border border-blue-100 min-w-[260px] space-y-2">
                 <ProgressBar
                   value={metrics.hbPct}
-                  label="إنجاز مراحل HiveBox (Canonical)"
-                  sublabel={`${metrics.hbDone}/${metrics.hbTotal} مرحلة مكتملة`}
+                  label={t('إنجاز مراحل HiveBox (Canonical)', 'HiveBox Phases Progress (Canonical)')}
+                  sublabel={
+                    isArabic
+                      ? `${metrics.hbDone}/${metrics.hbTotal} مرحلة مكتملة`
+                      : `${metrics.hbDone}/${metrics.hbTotal} phases completed`
+                  }
                   size="md"
                 />
-                <div className="text-[11px] font-mono text-slate-600 pt-1 border-t border-slate-100">
-                  متبقي {Math.max(0, hbForecast.remainingHours)} ساعة (حوالي{' '}
-                  {Math.max(0, hbForecast.remainingMonths)} شهر • {hbForecast.expectedMonthLabel})
+                <div className="text-[11px] text-slate-600 pt-1 border-t border-slate-100">
+                  {isArabic ? (
+                    <>
+                      متبقي <span className="font-mono">{Math.max(0, hbForecast.remainingHours)}</span>{' '}
+                      ساعة (حوالي{' '}
+                      <span className="font-mono">{Math.max(0, hbForecast.remainingMonths)}</span>{' '}
+                      شهر • {hbForecast.expectedMonthLabel})
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-mono">{Math.max(0, hbForecast.remainingHours)}h</span>{' '}
+                      remaining (~
+                      <span className="font-mono">{Math.max(0, hbForecast.remainingMonths)}</span>{' '}
+                      mo • {hbForecast.expectedMonthLabelEn || hbForecast.expectedMonthLabel})
+                    </>
+                  )}
                 </div>
               </div>
             </div>
 
-            <div className="pt-3 border-t border-blue-200/50 flex flex-wrap gap-1.5">
-              {(HIVEBOX_DATA.architectureFlow || []).map((step) => (
+            <div className="pt-3 border-t border-blue-200/50 flex flex-wrap gap-1.5" dir="ltr">
+              {(hiveboxData.architectureFlow || []).map((step) => (
                 <span
                   key={step}
                   className="px-2.5 py-1 rounded-lg bg-white border border-blue-100 text-slate-700 font-mono text-[11px] font-semibold"
@@ -525,22 +602,28 @@ export function HiveBoxPage({
                 <Kanban className="w-5 h-5 text-blue-600" />
                 <div>
                   <h2 className="text-base font-extrabold text-slate-900">
-                    لوحة Kanban المعتمدة (Phases 1–6 • Read-Only)
+                    {t(
+                      'لوحة Kanban المعتمدة (Phases 1–6 • Read-Only)',
+                      'Canonical Kanban Board (Phases 1–6 • Read-Only)'
+                    )}
                   </h2>
                   <p className="text-[11px] text-slate-500">
-                    تُعرض الأعمدة تلقائياً من الحالة الرسمية في progress.json — اضغط على أي بطاقة لعرض تفاصيلها بالأسفل.
+                    {t(
+                      'تُعرض الأعمدة تلقائياً من الحالة الرسمية في progress.json — اضغط على أي بطاقة لعرض تفاصيلها بالأسفل.',
+                      'Columns are synced directly from progress.json — click any card to jump to its details below.'
+                    )}
                   </p>
                 </div>
               </div>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-600">
                 <Lock className="w-3 h-3" />
-                <span>للقراءة فقط</span>
+                <span>{t('للقراءة فقط', 'Read-Only')}</span>
               </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {(HIVEBOX_DATA.kanbanBoard?.columns || []).map((col) => {
-                const colPhases = HIVEBOX_DATA.phases.filter(
+              {(hiveboxData.kanbanBoard?.columns || []).map((col) => {
+                const colPhases = hiveboxData.phases.filter(
                   (p) => resolveKanbanColumn(p) === col.id
                 );
 
@@ -573,14 +656,14 @@ export function HiveBoxPage({
                             key={phase.id}
                             className={`rounded-xl p-3 bg-white border shadow-xs space-y-2 ${
                               col.id === 'done'
-                                ? 'border-l-4 border-emerald-500 border-emerald-200'
+                                ? 'border-s-4 border-emerald-500 border-emerald-200'
                                 : 'border-slate-200'
                             }`}
                           >
                             <button
                               type="button"
                               onClick={() => jumpToNavPhase(phase.id)}
-                              className="text-right w-full space-y-1.5 group"
+                              className="text-start w-full space-y-1.5 group"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-mono text-[10px] font-bold">
@@ -597,7 +680,9 @@ export function HiveBoxPage({
                               <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[10.5px] text-amber-900 flex items-start gap-1.5">
                                 <ShieldAlert className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
                                 <span>
-                                  <strong>حوكمة ({stats.governanceNote.status}):</strong>{' '}
+                                  <strong>
+                                    {t('حوكمة', 'Governance')} ({stats.governanceNote.status}):
+                                  </strong>{' '}
                                   {stats.governanceNote.note}
                                 </span>
                               </div>
@@ -614,7 +699,7 @@ export function HiveBoxPage({
 
           {/* Expandable Phase Cards 1–6 with Inline Accordion & 5-Section Vertical Sequence */}
           <div className="space-y-4">
-            {HIVEBOX_DATA.phases.map((phase) => {
+            {hiveboxData.phases.map((phase) => {
               const isOpen = !!openPhases[phase.id];
               const stats = getPhaseStats(phase);
 
@@ -624,7 +709,7 @@ export function HiveBoxPage({
                   key={phase.id}
                   className={`rounded-3xl border shadow-sm overflow-hidden transition-colors duration-150 ${
                     stats.isAllRequiredDone
-                      ? 'bg-emerald-500/10 border-l-4 border-emerald-500 border-emerald-200'
+                      ? 'bg-emerald-500/10 border-s-4 border-emerald-500 border-emerald-200'
                       : phase.phase <= 2
                       ? 'bg-white border-blue-300'
                       : 'bg-white border-slate-200'
@@ -662,12 +747,15 @@ export function HiveBoxPage({
                             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold"
                           >
                             <ShieldAlert className="w-3 h-3 text-amber-600" />
-                            <span>حوكمة: {stats.governanceNote.status}</span>
+                            <span>
+                              {t('حوكمة:', 'Governance:')} {stats.governanceNote.status}
+                            </span>
                           </span>
                         )}
                         {!stats.isAllRequiredDone && (
-                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[10px] font-bold">
-                            مقدّر {stats.remainingHours}h
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
+                            {t('مقدّر', 'Est.')}{' '}
+                            <span className="font-mono">{stats.remainingHours}h</span>
                           </span>
                         )}
                       </div>
@@ -681,7 +769,9 @@ export function HiveBoxPage({
                         </span>
                       )}
                       <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">
-                        {isOpen ? 'إغلاق ▲' : 'عرض التفاصيل ▼'}
+                        {isOpen
+                          ? t('إغلاق ▲', 'Hide ▲')
+                          : t('عرض التفاصيل ▼', 'Show Details ▼')}
                       </span>
                     </div>
                   </div>
@@ -697,7 +787,8 @@ export function HiveBoxPage({
                                   <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                                   <div>
                                     <strong className="block">
-                                      ملاحظة حوكمة مستقلة (Governance Note — {stats.governanceNote.status}):
+                                      {t('ملاحظة حوكمة مستقلة', 'Independent Governance Note')} (
+                                      {stats.governanceNote.status}):
                                     </strong>
                                     <span>{stats.governanceNote.note}</span>
                                   </div>
@@ -705,7 +796,7 @@ export function HiveBoxPage({
                               )}
                               {stats.canonicalNotes && (
                                 <p className="text-[11px] text-slate-700 bg-white border border-slate-200 rounded-xl px-3 py-2">
-                                  <strong>سجل المرجع الرسمي: </strong>
+                                  <strong>{t('سجل المرجع الرسمي: ', 'Canonical Ledger Note: ')}</strong>
                                   {stats.canonicalNotes}
                                 </p>
                               )}
@@ -760,21 +851,21 @@ export function HiveBoxPage({
               <div className="space-y-1">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 font-mono text-[11px] font-bold">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>{CAPSTONE_PROJECT_DATA.badge} • NOT A HIVEBOX PHASE</span>
+                  <span>{capstoneData.badge} • NOT A HIVEBOX PHASE</span>
                 </span>
-                <h2 className="text-xl font-black">{CAPSTONE_PROJECT_DATA.title}</h2>
-                <p className="text-xs text-slate-300">{CAPSTONE_PROJECT_DATA.repoHint}</p>
+                <h2 className="text-xl font-black">{capstoneData.title}</h2>
+                <p className="text-xs text-slate-300">{capstoneData.repoHint}</p>
               </div>
               <button
                 type="button"
                 onClick={() => jumpToNavPhase('capstone')}
                 className="px-4 py-2 rounded-xl bg-white text-slate-900 hover:bg-indigo-100 text-xs font-bold transition-colors duration-150"
               >
-                فتح لوحة Capstone المستقلة
+                {t('فتح لوحة Capstone المستقلة', 'Open Standalone Capstone Panel')}
               </button>
             </div>
             <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-              {CAPSTONE_PROJECT_DATA.whySeparate}
+              {capstoneData.whySeparate}
             </p>
           </section>
         </div>
@@ -792,26 +883,29 @@ export function HiveBoxPage({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="px-3 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-mono font-bold">
-                  {CAPSTONE_PROJECT_DATA.badge}
+                  {capstoneData.badge}
                 </span>
                 <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
-                  مستقل تماماً عن HiveBox (Dedicated Separate Repo)
+                  {t(
+                    'مستقل تماماً عن HiveBox (Dedicated Separate Repo)',
+                    'Completely Separate from HiveBox (Dedicated Separate Repo)'
+                  )}
                 </span>
               </div>
 
               <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">
-                {capstoneOpen ? 'إغلاق ▲' : 'عرض التفاصيل ▼'}
+                {capstoneOpen ? t('إغلاق ▲', 'Hide ▲') : t('عرض التفاصيل ▼', 'Show Details ▼')}
               </span>
             </div>
 
             <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-              {CAPSTONE_PROJECT_DATA.title}
+              {capstoneData.title}
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              {CAPSTONE_PROJECT_DATA.subtitle}
+              {capstoneData.subtitle}
             </p>
             <p className="text-xs text-blue-900 bg-blue-50 border border-blue-200 rounded-2xl p-4">
-              {CAPSTONE_PROJECT_DATA.whySeparate}
+              {capstoneData.whySeparate}
             </p>
 
             <div
@@ -820,10 +914,10 @@ export function HiveBoxPage({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <strong className="text-sm font-extrabold text-slate-900">
-                  {CAPSTONE_PROJECT_DATA.autoteleBase.name}
+                  {capstoneData.autoteleBase.name}
                 </strong>
                 <a
-                  href={CAPSTONE_PROJECT_DATA.autoteleBase.url}
+                  href={capstoneData.autoteleBase.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs font-bold text-blue-600 hover:underline inline-flex items-center gap-1"
@@ -833,7 +927,7 @@ export function HiveBoxPage({
                 </a>
               </div>
               <ul className="list-disc list-inside text-xs text-slate-700 space-y-1">
-                {CAPSTONE_PROJECT_DATA.autoteleBase.upgrades.map((u) => (
+                {capstoneData.autoteleBase.upgrades.map((u) => (
                   <li key={u}>{u}</li>
                 ))}
               </ul>
@@ -844,23 +938,23 @@ export function HiveBoxPage({
             <div className="accordion-inner">
               {capstoneOpen && (
                 <FiveSectionTimeline
-                  purpose={CAPSTONE_PROJECT_DATA.purpose || CAPSTONE_PROJECT_DATA.subtitle}
-                  bestPractices={CAPSTONE_PROJECT_DATA.bestPractices || []}
-                  dependencies={CAPSTONE_PROJECT_DATA.dependencies || []}
+                  purpose={capstoneData.purpose || capstoneData.subtitle}
+                  bestPractices={capstoneData.bestPractices || []}
+                  dependencies={capstoneData.dependencies || []}
                   requiredTools={
-                    CAPSTONE_PROJECT_DATA.requiredTools ||
-                    CAPSTONE_PROJECT_DATA.autoteleBase.stack
+                    capstoneData.requiredTools ||
+                    capstoneData.autoteleBase.stack
                   }
-                  deliverables={CAPSTONE_PROJECT_DATA.deliverables || []}
-                  effortBreakdown={CAPSTONE_PROJECT_DATA.effortBreakdown}
+                  deliverables={capstoneData.deliverables || []}
+                  effortBreakdown={capstoneData.effortBreakdown}
                   readOnly
                   isStepDone={() => Boolean(canonical?.hivebox?.capstone?.statusMeta?.isComplete)}
-                  exampleImplementation={CAPSTONE_PROJECT_DATA.exampleImplementation}
-                  verificationCommands={CAPSTONE_PROJECT_DATA.verificationCommands || []}
-                  acceptanceCriteria={CAPSTONE_PROJECT_DATA.acceptanceCriteria || []}
-                  definitionOfDone={CAPSTONE_PROJECT_DATA.definitionOfDone}
-                  commonFailures={CAPSTONE_PROJECT_DATA.commonFailures || []}
-                  resources={CAPSTONE_PROJECT_DATA.resources || []}
+                  exampleImplementation={capstoneData.exampleImplementation}
+                  verificationCommands={capstoneData.verificationCommands || []}
+                  acceptanceCriteria={capstoneData.acceptanceCriteria || []}
+                  definitionOfDone={capstoneData.definitionOfDone}
+                  commonFailures={capstoneData.commonFailures || []}
+                  resources={capstoneData.resources || []}
                 />
               )}
             </div>
@@ -870,7 +964,7 @@ export function HiveBoxPage({
 
       {subTab === 'audit' && (
         <div className="space-y-3">
-          {CONTAINER_AUDIT_DATA.map((item) => {
+          {auditItems.map((item) => {
             const passed = appState.audit?.[item.id] !== false;
             return (
               <CompletedItemCard
@@ -893,7 +987,7 @@ export function HiveBoxPage({
                     </span>
                     <span className="text-sm font-extrabold text-slate-900">{item.title}</span>
                   </div>
-                  <p className="text-xs text-slate-600 pr-7">{item.whatYouDo}</p>
+                  <p className="text-xs text-slate-600 ps-7">{item.whatYouDo}</p>
                 </div>
               </CompletedItemCard>
             );

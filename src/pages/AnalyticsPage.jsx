@@ -11,14 +11,17 @@ import {
   PlusCircle,
   Star,
   Trash2,
-  ArrowLeft
+  ArrowLeft,
+  ArrowRight
 } from 'lucide-react';
 import {
-  CATEGORY_LABELS,
-  DIFFICULTY_LABELS,
   FORECAST_CATEGORIES,
-  FORECAST_DIFFICULTIES
+  FORECAST_DIFFICULTIES,
+  getCategoryLabel,
+  getDifficultyLabel
 } from '../services/adaptiveForecast';
+import { useLanguage } from '../context/LanguageContext';
+import { localizeRoadmapModule } from '../i18n/localizeData';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -39,10 +42,16 @@ export function AnalyticsPage({
   allTopics = [],
   actions
 }) {
+  const { language, isArabic, t, enContent } = useLanguage();
+  const ForwardArrow = isArabic ? ArrowLeft : ArrowRight;
   const [editingSession, setEditingSession] = useState(null);
   const [manualModalOpen, setManualModalOpen] = useState(false);
 
   const sessions = appState.studySessions || [];
+  const expectedRangeLabel =
+    (isArabic ? forecast.expectedMonthRangeLabel : forecast.expectedMonthRangeLabelEn) ||
+    forecast.expectedMonthRangeLabel ||
+    forecast.expectedDateMax;
 
   const totals = useMemo(() => {
     let activeMins = 0;
@@ -99,7 +108,7 @@ export function AnalyticsPage({
             ADAPTIVE FORECAST VELOCITY &amp; TELEMETRY
           </span>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-            التحليلات وتاريخ جلسات المذاكرة
+            {t('التحليلات وتاريخ جلسات المذاكرة', 'Analytics & Study Session History')}
           </h1>
         </div>
 
@@ -109,49 +118,72 @@ export function AnalyticsPage({
           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-colors duration-150"
         >
           <PlusCircle className="w-4 h-4" />
-          <span>تسجيل ساعات مذاكرة إضافية</span>
+          <span>{t('تسجيل ساعات مذاكرة إضافية', 'Log Extra Study Hours')}</span>
         </button>
       </div>
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="glass-v5 rounded-2xl p-4 space-y-1">
-          <div className="text-[11px] font-bold text-slate-500">إجمالي الساعات النشطة</div>
+          <div className="text-[11px] font-bold text-slate-500">
+            {t('إجمالي الساعات النشطة', 'Total Active Hours')}
+          </div>
           <div className="text-2xl font-black font-mono text-blue-700">
             {totals.totalActiveHours}h
           </div>
-          <div className="text-[11px] text-slate-500 font-mono">
-            مستبعد التوقف: {totals.totalPausedMins} دقيقة
+          <div className="text-[11px] text-slate-500">
+            {t('مستبعد التوقف:', 'Paused excluded:')}{' '}
+            <span className="font-mono">{totals.totalPausedMins}</span> {t('دقيقة', 'min')}
           </div>
         </div>
 
         <div className="glass-v5 rounded-2xl p-4 space-y-1">
-          <div className="text-[11px] font-bold text-slate-500">الساعات المتبقية</div>
-          <div className="text-2xl font-black font-mono text-slate-900">
-            {Math.max(0, forecast.adaptiveExpectedHours)} ساعة
+          <div className="text-[11px] font-bold text-slate-500">
+            {t('الساعات المتبقية', 'Remaining Hours')}
           </div>
-          <div className="text-[11px] text-slate-500 font-mono">
-            النطاق: {Math.max(0, forecast.adaptiveMinHours)}–{Math.max(0, forecast.adaptiveMaxHours)} ساعة (الأساس: {Math.max(0, forecast.baselineRemainingHours)}h)
+          <div className="text-2xl font-black text-slate-900">
+            <span className="font-mono">{Math.max(0, forecast.adaptiveExpectedHours)}</span>{' '}
+            {t('ساعة', 'hrs')}
           </div>
-        </div>
-
-        <div className="glass-v5 rounded-2xl p-4 space-y-1">
-          <div className="text-[11px] font-bold text-slate-500">المدة المتبقية بالشهور</div>
-          <div className="text-2xl font-black font-mono text-emerald-700">
-            حوالي {Math.max(0, forecast.remainingMonths)} شهر
-          </div>
-          <div className="text-[11px] text-slate-600">
-            {forecast.expectedMonthRangeLabel}
+          <div className="text-[11px] text-slate-500">
+            {t('النطاق:', 'Range:')}{' '}
+            <span className="font-mono">
+              {Math.max(0, forecast.adaptiveMinHours)}–{Math.max(0, forecast.adaptiveMaxHours)}
+            </span>{' '}
+            {t('ساعة', 'hrs')} ({t('الأساس:', 'Base:')}{' '}
+            <span className="font-mono">{Math.max(0, forecast.baselineRemainingHours)}h</span>)
           </div>
         </div>
 
         <div className="glass-v5 rounded-2xl p-4 space-y-1">
-          <div className="text-[11px] font-bold text-slate-500">المعدل الأسبوعي والجلسات</div>
+          <div className="text-[11px] font-bold text-slate-500">
+            {t('المدة المتبقية بالشهور', 'Remaining Months')}
+          </div>
+          <div className="text-2xl font-black text-emerald-700">
+            {isArabic ? (
+              <>
+                حوالي <span className="font-mono">{Math.max(0, forecast.remainingMonths)}</span> شهر
+              </>
+            ) : (
+              <>
+                ~<span className="font-mono">{Math.max(0, forecast.remainingMonths)}</span> months
+              </>
+            )}
+          </div>
+          <div className="text-[11px] text-slate-600">{expectedRangeLabel}</div>
+        </div>
+
+        <div className="glass-v5 rounded-2xl p-4 space-y-1">
+          <div className="text-[11px] font-bold text-slate-500">
+            {t('المعدل الأسبوعي والجلسات', 'Weekly Pace & Sessions')}
+          </div>
           <div className="text-2xl font-black font-mono text-indigo-700">
             {forecast.rollingWeeklyHours}h/w
           </div>
-          <div className="text-[11px] text-slate-500 font-mono">
-            {totals.validCount} صالحة • {totals.interruptedCount} متقطعة
+          <div className="text-[11px] text-slate-500">
+            <span className="font-mono">{totals.validCount}</span> {t('صالحة', 'valid')} •{' '}
+            <span className="font-mono">{totals.interruptedCount}</span>{' '}
+            {t('متقطعة', 'interrupted')}
           </div>
         </div>
       </div>
@@ -164,23 +196,38 @@ export function AnalyticsPage({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-extrabold text-slate-900">
-              صفوف التقدّم المختصرة للموديولات (Canonical)
+              {t(
+                'صفوف التقدّم المختصرة للموديولات (Canonical)',
+                'Canonical Module Progress Summary'
+              )}
             </h2>
             <p className="text-xs text-slate-500">
-              الإنجاز الرسمي المعتمد مقابل نسبة الدراسة عبر الموديولات السبعة ({canonical?.available ? 'قراءة فقط من progress.json' : 'في انتظار المزامنة'})
+              {t(
+                'الإنجاز الرسمي المعتمد مقابل نسبة الدراسة عبر الموديولات السبعة',
+                'Official verified completion vs. studied percentage across all 7 modules'
+              )}{' '}
+              (
+              {canonical?.available
+                ? t('قراءة فقط من progress.json', 'Read-only from progress.json')
+                : t('في انتظار المزامنة', 'Waiting for sync')}
+              )
             </p>
           </div>
           <Link
             to="/roadmap"
             className="text-xs font-bold text-blue-600 hover:underline inline-flex items-center gap-1"
           >
-            <span>عرض المسار</span>
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>{t('عرض المسار', 'View Roadmap')}</span>
+            <ForwardArrow className="w-3.5 h-3.5" />
           </Link>
         </div>
 
         <div className="space-y-2.5">
-          {(metrics.moduleStats || []).map((mod) => {
+          {(metrics.moduleStats || []).map((rawMod) => {
+            const mod = {
+              ...rawMod,
+              title: localizeRoadmapModule(rawMod, language, enContent).title
+            };
             const isComplete = mod.canonicalStatus === 'Completed' || mod.masteryPct >= 100;
             const modForecast = forecast.moduleBreakdown?.find((m) => m.id === mod.id);
 
@@ -189,7 +236,7 @@ export function AnalyticsPage({
                 key={mod.id}
                 className={`rounded-2xl p-4 transition-all ${
                   isComplete
-                    ? 'bg-emerald-500/10 border-l-4 border-emerald-500 text-slate-900'
+                    ? 'bg-emerald-500/10 border-s-4 border-emerald-500 text-slate-900'
                     : 'bg-white border border-slate-200/80'
                 }`}
               >
@@ -202,10 +249,16 @@ export function AnalyticsPage({
                       <div className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
                         {mod.title}
                       </div>
-                      <div className="text-[11px] text-slate-500 font-mono mt-0.5">
-                        {mod.doneSubtasks}/{mod.totalSubtasks} قسم معتمد • Studied {mod.studiedPct || 0}%
+                      <div className="text-[11px] text-slate-500 mt-0.5">
+                        <span className="font-mono">
+                          {mod.doneSubtasks}/{mod.totalSubtasks}
+                        </span>{' '}
+                        {t('قسم معتمد', 'verified')} •{' '}
+                        <span className="font-mono">Studied {mod.studiedPct || 0}%</span>
                         {modForecast && modForecast.adaptiveExpectedHours > 0
-                          ? ` • متبقي ${Math.max(0, modForecast.remainingHours ?? modForecast.adaptiveExpectedHours)} ساعة (حوالي ${Math.max(0, modForecast.remainingMonths ?? 0)} شهر)`
+                          ? isArabic
+                            ? ` • متبقي ${Math.max(0, modForecast.remainingHours ?? modForecast.adaptiveExpectedHours)} ساعة (حوالي ${Math.max(0, modForecast.remainingMonths ?? 0)} شهر)`
+                            : ` • ${Math.max(0, modForecast.remainingHours ?? modForecast.adaptiveExpectedHours)}h remaining (~${Math.max(0, modForecast.remainingMonths ?? 0)} mo)`
                           : ''}
                       </div>
                     </div>
@@ -232,44 +285,50 @@ export function AnalyticsPage({
             <Gauge className="w-5 h-5 text-blue-600" />
             <div>
               <h2 className="text-base font-extrabold text-slate-900">
-                جدول معاملات السرعة المستقلة (Category × Difficulty)
+                {t(
+                  'جدول معاملات السرعة المستقلة (Category × Difficulty)',
+                  'Independent Velocity Multipliers (Category × Difficulty)'
+                )}
               </h2>
               <p className="text-xs text-slate-500">
-                كل خانة مستقلة تماماً — سرعة الفيديوهات لا تؤثر أبداً على اللابات أو البرمجة أو المشاريع.
+                {t(
+                  'كل خانة مستقلة تماماً — سرعة الفيديوهات لا تؤثر أبداً على اللابات أو البرمجة أو المشاريع.',
+                  'Every bucket is completely isolated — video pacing never skews labs, coding, or project estimates.'
+                )}
               </p>
             </div>
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-right border-collapse">
+          <table className="w-full text-start border-collapse">
             <thead>
               <tr className="border-b border-slate-200 text-[11px] font-bold text-slate-500">
-                <th className="py-2.5 px-3">التصنيف (Category)</th>
-                <th className="py-2.5 px-3">الصعوبة (Difficulty)</th>
-                <th className="py-2.5 px-3">العينات (N)</th>
-                <th className="py-2.5 px-3">السرعة الفعلية</th>
-                <th className="py-2.5 px-3">السرعة الخام</th>
-                <th className="py-2.5 px-3">الثقة</th>
+                <th className="py-2.5 px-3">{t('التصنيف (Category)', 'Category')}</th>
+                <th className="py-2.5 px-3">{t('الصعوبة (Difficulty)', 'Difficulty')}</th>
+                <th className="py-2.5 px-3">{t('العينات (N)', 'Samples (N)')}</th>
+                <th className="py-2.5 px-3">{t('السرعة الفعلية', 'Effective Velocity')}</th>
+                <th className="py-2.5 px-3">{t('السرعة الخام', 'Raw Velocity')}</th>
+                <th className="py-2.5 px-3">{t('الثقة', 'Confidence')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
               {velocityRows.map((row) => (
                 <tr key={row.key} className="hover:bg-slate-50/70 transition">
                   <td className="py-3 px-3 font-bold text-slate-900">
-                    {CATEGORY_LABELS[row.category] || row.category}
-                    <span className="font-mono text-[10px] text-slate-400 mr-1.5">
+                    {getCategoryLabel(row.category, language)}
+                    <span className="font-mono text-[10px] text-slate-400 ms-1.5">
                       ({row.category})
                     </span>
                   </td>
                   <td className="py-3 px-3 text-slate-700 font-semibold">
-                    {DIFFICULTY_LABELS[row.difficulty] || row.difficulty}
+                    {getDifficultyLabel(row.difficulty, language)}
                   </td>
-                  <td className="py-3 px-3 font-mono font-bold text-slate-800">
-                    {row.n}
+                  <td className="py-3 px-3 font-bold text-slate-800">
+                    <span className="font-mono">{row.n}</span>
                     {row.interruptedCount > 0 && (
-                      <span className="text-[10px] text-amber-600 mr-1">
-                        (+{row.interruptedCount} متقطعة)
+                      <span className="text-[10px] text-amber-600 ms-1">
+                        (+{row.interruptedCount} {t('متقطعة', 'interrupted')})
                       </span>
                     )}
                   </td>
@@ -300,10 +359,13 @@ export function AnalyticsPage({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-extrabold text-slate-900">
-              سجل جلسات المذاكرة ({sessions.length})
+              {t(`سجل جلسات المذاكرة (${sessions.length})`, `Study Session History (${sessions.length})`)}
             </h2>
             <p className="text-xs text-slate-500">
-              يمكنك تعديل أي جلسة، تعليمها كمتقطعة (Interrupted)، أو حذفها — ويُعاد بناء نموذج التوقع تلقائياً.
+              {t(
+                'يمكنك تعديل أي جلسة، تعليمها كمتقطعة (Interrupted)، أو حذفها — ويُعاد بناء نموذج التوقع تلقائياً.',
+                'Edit any session, mark it as interrupted, or delete it — the adaptive forecast recalculates automatically.'
+              )}
             </p>
           </div>
         </div>
@@ -311,9 +373,12 @@ export function AnalyticsPage({
         {sessions.length === 0 ? (
           <EmptyState
             icon={Activity}
-            title="لا توجد جلسات مذاكرة مسجلة بعد"
-            description="ابدأ مؤقت المذاكرة من الرئيسية أو أضف جلسة يدوية ليتعلّم نموذج التوقع سرعتك الحقيقية."
-            actionLabel="تسجيل أول جلسة يدوية"
+            title={t('لا توجد جلسات مذاكرة مسجلة بعد', 'No study sessions logged yet')}
+            description={t(
+              'ابدأ مؤقت المذاكرة من الرئيسية أو أضف جلسة يدوية ليتعلّم نموذج التوقع سرعتك الحقيقية.',
+              'Start the study timer from the bar or log a manual session so the adaptive model can learn your real pace.'
+            )}
+            actionLabel={t('تسجيل أول جلسة يدوية', 'Log First Manual Session')}
             onAction={() => setManualModalOpen(true)}
           />
         ) : (
@@ -341,40 +406,48 @@ export function AnalyticsPage({
                           {sess.date || String(sess.completedAt || '').slice(0, 10)}
                         </span>
                         <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold">
-                          {CATEGORY_LABELS[sess.category] || sess.category}
+                          {getCategoryLabel(sess.category, language)}
                         </span>
                         <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
-                          {DIFFICULTY_LABELS[sess.difficulty] || sess.difficulty}
+                          {getDifficultyLabel(sess.difficulty, language)}
                         </span>
                         {isInterrupted ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">
                             <AlertTriangle className="w-3 h-3" />
-                            <span>متقطعة (مستبعدة)</span>
+                            <span>{t('متقطعة (مستبعدة)', 'Interrupted (Excluded)')}</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-800 text-[10px] font-bold">
                             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                            <span>جلسة صالحة</span>
+                            <span>{t('جلسة صالحة', 'Valid Session')}</span>
                           </span>
                         )}
                       </div>
 
                       <div className="text-sm font-extrabold text-slate-900 truncate">
-                        {sess.topicTitle || sess.topic || 'جلسة مذاكرة'}
+                        {sess.topicTitle || sess.topic || t('جلسة مذاكرة', 'Study Session')}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-600">
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
                         <span className="inline-flex items-center gap-1 text-blue-700 font-bold">
                           <Clock className="w-3 h-3" />
-                          نشط: {activeMins}m
+                          <span>{t('نشط:', 'Active:')}</span>
+                          <span className="font-mono">{activeMins}m</span>
                         </span>
                         {pausedMins > 0 && (
-                          <span className="text-amber-700">توقف: {pausedMins}m</span>
+                          <span className="text-amber-700">
+                            {t('توقف:', 'Paused:')} <span className="font-mono">{pausedMins}m</span>
+                          </span>
                         )}
-                        {estMins > 0 && <span>مقدّر: {estMins}m</span>}
+                        {estMins > 0 && (
+                          <span>
+                            {t('مقدّر:', 'Est:')} <span className="font-mono">{estMins}m</span>
+                          </span>
+                        )}
                         <span className="inline-flex items-center gap-0.5 text-amber-600">
                           <Star className="w-3 h-3 fill-current" />
-                          ثقة: {sess.confidence || 3}/5
+                          <span>{t('ثقة:', 'Confidence:')}</span>
+                          <span className="font-mono">{sess.confidence || 3}/5</span>
                         </span>
                         {sess.evidenceUrl && (
                           <a
@@ -383,7 +456,7 @@ export function AnalyticsPage({
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 text-blue-600 hover:underline font-sans font-bold"
                           >
-                            <span>رابط الإثبات</span>
+                            <span>{t('رابط الإثبات', 'Evidence Link')}</span>
                             <ExternalLink className="w-3 h-3" />
                           </a>
                         )}
@@ -403,7 +476,7 @@ export function AnalyticsPage({
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
-                        <span>تعديل</span>
+                        <span>{t('تعديل', 'Edit')}</span>
                       </button>
 
                       <button
@@ -416,7 +489,11 @@ export function AnalyticsPage({
                         }`}
                       >
                         <AlertTriangle className="w-3.5 h-3.5" />
-                        <span>{isInterrupted ? 'اعتماد كصالحة' : 'تعليم كمتقطعة'}</span>
+                        <span>
+                          {isInterrupted
+                            ? t('اعتماد كصالحة', 'Mark Valid')
+                            : t('تعليم كمتقطعة', 'Mark Interrupted')}
+                        </span>
                       </button>
 
                       <button
@@ -425,7 +502,7 @@ export function AnalyticsPage({
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                        <span>حذف</span>
+                        <span>{t('حذف', 'Delete')}</span>
                       </button>
                     </div>
                   </div>

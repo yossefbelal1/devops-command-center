@@ -23,6 +23,16 @@
 
   code, pre, .font-mono {
     font-family: 'JetBrains Mono', monospace;
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  code, pre {
+    text-align: left;
+  }
+
+  html[dir="ltr"] body {
+    font-family: 'Plus Jakarta Sans', 'Cairo', sans-serif;
   }
 }
 

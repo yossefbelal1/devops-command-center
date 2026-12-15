@@ -1,21 +1,30 @@
 import React, { useState } from 'react';
 import { Radar } from 'lucide-react';
 import { EmptyState } from '../ui/EmptyState';
+import { useLanguage } from '../../context/LanguageContext';
 
 export function SkillRadarChart({
   data = [],
-  title = 'رادار المهارات والتنفيذ',
-  subtitle = 'نسبة الإنجاز مقارنةً بمستوى الإتقان الفعلي',
+  title,
+  subtitle,
   className = ''
 }) {
+  const { t } = useLanguage();
   const [hoveredIdx, setHoveredIdx] = useState(null);
+
+  const resolvedTitle = title || t('رادار المهارات والتنفيذ', 'Skills & Execution Radar');
+  const resolvedSubtitle =
+    subtitle || t('نسبة الإنجاز مقارنةً بمستوى الإتقان الفعلي', 'Studied coverage vs official canonical mastery');
 
   if (!Array.isArray(data) || data.length < 3) {
     return (
       <EmptyState
         icon={Radar}
-        title="لا توجد محاور كافية للرادار"
-        description="تتطلب خريطة الرادار 3 مجالات مهارية على الأقل لعرض التوازن بين الموديولات."
+        title={t('لا توجد محاور كافية للرادار', 'Not enough axes for radar chart')}
+        description={t(
+          'تتطلب خريطة الرادار 3 مجالات مهارية على الأقل لعرض التوازن بين الموديولات.',
+          'The radar chart requires at least 3 skill modules to render cross-module balance.'
+        )}
         className={className}
       />
     );
@@ -57,18 +66,18 @@ export function SkillRadarChart({
     <div className={`glass-v5 rounded-3xl p-5 sm:p-6 space-y-4 ${className}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-extrabold text-slate-900">{title}</h3>
-          <p className="text-[11px] text-slate-500 mt-0.5">{subtitle}</p>
+          <h3 className="text-sm font-extrabold text-slate-900">{resolvedTitle}</h3>
+          <p className="text-[11px] text-slate-500 mt-0.5">{resolvedSubtitle}</p>
         </div>
         <div className="flex items-center gap-3 text-[11px] font-bold">
           <span className="inline-flex items-center gap-1.5 text-blue-700">
             <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
-            <span>التنفيذ</span>
+            <span>{t('التنفيذ', 'Studied')}</span>
           </span>
           {hasMastery && (
             <span className="inline-flex items-center gap-1.5 text-emerald-700">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-              <span>الإتقان</span>
+              <span>{t('الإتقان', 'Mastery')}</span>
             </span>
           )}
         </div>
@@ -79,7 +88,7 @@ export function SkillRadarChart({
           viewBox={`0 0 ${width} ${height}`}
           className="w-full max-w-[380px] h-auto overflow-visible select-none"
           role="img"
-          aria-label={title}
+          aria-label={resolvedTitle}
         >
           {/* Concentric grid polygons */}
           {levels.map((lvl) => {
@@ -182,12 +191,16 @@ export function SkillRadarChart({
         </svg>
 
         {hoveredItem && (
-          <div className="absolute bottom-2 left-2 right-2 mx-auto w-fit px-3 py-1.5 rounded-xl bg-slate-900/90 text-white text-[11px] font-bold shadow-lg flex items-center gap-3 pointer-events-none">
+          <div className="absolute bottom-2 inset-x-2 mx-auto w-fit px-3 py-1.5 rounded-xl bg-slate-900/90 text-white text-[11px] font-bold shadow-lg flex items-center gap-3 pointer-events-none">
             <span>{hoveredItem.fullName || hoveredItem.label}</span>
-            <span className="font-mono text-blue-300">تنفيذ: {Math.round(hoveredItem.value)}%</span>
+            <span className="text-blue-300">
+              {t('تنفيذ:', 'Studied:')}{' '}
+              <span className="font-mono">{Math.round(hoveredItem.value)}%</span>
+            </span>
             {typeof hoveredItem.masteryValue === 'number' && (
-              <span className="font-mono text-emerald-300">
-                إتقان: {Math.round(hoveredItem.masteryValue)}%
+              <span className="text-emerald-300">
+                {t('إتقان:', 'Mastery:')}{' '}
+                <span className="font-mono">{Math.round(hoveredItem.masteryValue)}%</span>
               </span>
             )}
           </div>

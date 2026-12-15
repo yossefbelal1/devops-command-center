@@ -17,6 +17,7 @@ import {
   formatDuration
 } from './timerUtils';
 import { SessionLogModal } from './SessionLogModal';
+import { useLanguage } from '../../context/LanguageContext';
 
 export function StudyTimerWidget({
   activeTimer,
@@ -27,6 +28,7 @@ export function StudyTimerWidget({
   onCompleteTimer,
   onLogManualSession
 }) {
+  const { language, t } = useLanguage();
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [selectedTopicId, setSelectedTopicId] = useState('');
   const [category, setCategory] = useState('lab');
@@ -47,8 +49,8 @@ export function StudyTimerWidget({
   useEffect(() => {
     if (!selectedTopicId && topics.length > 0) {
       const preferred =
-        topics.find((t) => t.status === 'in_progress') ||
-        topics.find((t) => t.status !== 'completed' && t.status !== 'done') ||
+        topics.find((tItem) => tItem.status === 'in_progress') ||
+        topics.find((tItem) => tItem.status !== 'completed' && tItem.status !== 'done') ||
         topics[0];
       if (preferred) {
         setSelectedTopicId(preferred.id);
@@ -59,7 +61,7 @@ export function StudyTimerWidget({
   }, [topics, selectedTopicId]);
 
   const selectedTopic = useMemo(
-    () => topics.find((t) => t.id === selectedTopicId) || topics[0] || null,
+    () => topics.find((tItem) => tItem.id === selectedTopicId) || topics[0] || null,
     [topics, selectedTopicId]
   );
 
@@ -70,7 +72,7 @@ export function StudyTimerWidget({
 
   const handleTopicChange = (nextId) => {
     setSelectedTopicId(nextId);
-    const found = topics.find((t) => t.id === nextId);
+    const found = topics.find((tItem) => tItem.id === nextId);
     if (found) {
       setCategory(normalizeCategory(found.category));
       setDifficulty(normalizeDifficulty(found.difficulty));
@@ -81,7 +83,7 @@ export function StudyTimerWidget({
     if (!onStartTimer) return;
     onStartTimer({
       topicId: selectedTopic?.id || 'custom-session',
-      topicTitle: selectedTopic?.title || 'جلسة مذاكرة DevOps',
+      topicTitle: selectedTopic?.title || t('جلسة مذاكرة DevOps', 'DevOps Study Session'),
       category,
       difficulty,
       estimatedMinutes: Number(
@@ -138,9 +140,14 @@ export function StudyTimerWidget({
               <Timer className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm font-extrabold text-slate-900">مؤقت المذاكرة التكيفي</h2>
+              <h2 className="text-sm font-extrabold text-slate-900">
+                {t('مؤقت المذاكرة التكيفي', 'Adaptive Study Timer')}
+              </h2>
               <p className="text-[11px] text-slate-500">
-                يحسب الزمن الفعلي بدقة (وقت التوقف مستبعد تلقائياً)
+                {t(
+                  'يحسب الزمن الفعلي بدقة (وقت التوقف مستبعد تلقائياً)',
+                  'Tracks active focus time accurately (paused time excluded)'
+                )}
               </p>
             </div>
           </div>
@@ -151,7 +158,7 @@ export function StudyTimerWidget({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-bold transition"
           >
             <PlusCircle className="w-3.5 h-3.5" />
-            <span>تسجيل جلسة يدوية</span>
+            <span>{t('تسجيل جلسة يدوية', 'Log Manual Session')}</span>
           </button>
         </div>
 
@@ -166,24 +173,30 @@ export function StudyTimerWidget({
                     }`}
                   />
                   <span className="text-[11px] font-bold text-slate-500">
-                    {isRunning ? 'جارٍ التسجيل النشط' : 'متوقف مؤقتاً (الوقت النشط متجمد)'}
+                    {isRunning
+                      ? t('جارٍ التسجيل النشط', 'Recording active session')
+                      : t('متوقف مؤقتاً (الوقت النشط متجمد)', 'Paused (active timer frozen)')}
                   </span>
                 </div>
                 <div className="text-sm font-extrabold text-slate-900 truncate mt-0.5">
-                  {activeTimer.topicTitle || 'جلسة مذاكرة'}
+                  {activeTimer.topicTitle || t('جلسة مذاكرة', 'Study Session')}
                 </div>
               </div>
 
               <div className="flex items-center gap-3">
-                <div className="text-left">
-                  <div className="text-[10px] font-bold text-slate-400">الزمن النشط</div>
+                <div className="text-end">
+                  <div className="text-[10px] font-bold text-slate-400">
+                    {t('الزمن النشط', 'Active Time')}
+                  </div>
                   <div className="text-2xl font-black font-mono text-blue-700 tracking-tight">
                     {formatDuration(activeSeconds)}
                   </div>
                 </div>
                 <div className="h-8 w-px bg-slate-200" />
-                <div className="text-left">
-                  <div className="text-[10px] font-bold text-slate-400">وقت التوقف</div>
+                <div className="text-end">
+                  <div className="text-[10px] font-bold text-slate-400">
+                    {t('وقت التوقف', 'Paused')}
+                  </div>
                   <div className="text-sm font-bold font-mono text-amber-600">
                     {formatDuration(pausedSeconds)}
                   </div>
@@ -199,7 +212,7 @@ export function StudyTimerWidget({
                   className="flex-1 min-w-[120px] py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition"
                 >
                   <Pause className="w-4 h-4" />
-                  <span>إيقاف مؤقت</span>
+                  <span>{t('إيقاف مؤقت', 'Pause')}</span>
                 </button>
               ) : (
                 <button
@@ -208,7 +221,7 @@ export function StudyTimerWidget({
                   className="flex-1 min-w-[120px] py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  <span>استئناف</span>
+                  <span>{t('استئناف', 'Resume')}</span>
                 </button>
               )}
 
@@ -218,7 +231,7 @@ export function StudyTimerWidget({
                 className="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>إنهاء وحفظ الجلسة</span>
+                <span>{t('إنهاء وحفظ الجلسة', 'Finish & Save Session')}</span>
               </button>
             </div>
           </div>
@@ -227,7 +240,7 @@ export function StudyTimerWidget({
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
               <div className="sm:col-span-6">
                 <label className="text-[11px] font-bold text-slate-500 block mb-1">
-                  اختر الموضوع
+                  {t('اختر الموضوع', 'Select Topic')}
                 </label>
                 <select
                   value={selectedTopicId}
@@ -235,12 +248,12 @@ export function StudyTimerWidget({
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-blue-500"
                 >
                   {topics.length === 0 ? (
-                    <option value="">جلسة مذاكرة حرة</option>
+                    <option value="">{t('جلسة مذاكرة حرة', 'Free Study Session')}</option>
                   ) : (
-                    topics.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.code ? `${t.code} — ` : ''}
-                        {t.title}
+                    topics.map((tItem) => (
+                      <option key={tItem.id} value={tItem.id}>
+                        {tItem.code ? `${tItem.code} — ` : ''}
+                        {tItem.title}
                       </option>
                     ))
                   )}
@@ -248,7 +261,9 @@ export function StudyTimerWidget({
               </div>
 
               <div className="sm:col-span-3">
-                <label className="text-[11px] font-bold text-slate-500 block mb-1">التصنيف</label>
+                <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                  {t('التصنيف', 'Category')}
+                </label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
@@ -256,14 +271,16 @@ export function StudyTimerWidget({
                 >
                   {STUDY_CATEGORIES.map((c) => (
                     <option key={c.value} value={c.value}>
-                      {c.label}
+                      {language === 'en' ? c.labelEn : c.label}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div className="sm:col-span-3">
-                <label className="text-[11px] font-bold text-slate-500 block mb-1">الصعوبة</label>
+                <label className="text-[11px] font-bold text-slate-500 block mb-1">
+                  {t('الصعوبة', 'Difficulty')}
+                </label>
                 <select
                   value={difficulty}
                   onChange={(e) => setDifficulty(e.target.value)}
@@ -271,7 +288,7 @@ export function StudyTimerWidget({
                 >
                   {STUDY_DIFFICULTIES.map((d) => (
                     <option key={d.value} value={d.value}>
-                      {d.label}
+                      {language === 'en' ? d.labelEn : d.label}
                     </option>
                   ))}
                 </select>
@@ -284,7 +301,7 @@ export function StudyTimerWidget({
               className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm shadow-blue-600/25 transition"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>ابدأ المؤقت الآن</span>
+              <span>{t('ابدأ المؤقت الآن', 'Start Timer Now')}</span>
               {selectedTopic?.estimatedMinutes && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/15 font-mono text-[10px]">
                   <Clock className="w-3 h-3" />

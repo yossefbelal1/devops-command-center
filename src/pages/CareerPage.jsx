@@ -21,21 +21,40 @@ import {
   APPLICATION_READINESS_TIMELINE
 } from '../data/careerData';
 import { ROADMAP_MODULES } from '../data/roadmapData';
+import { useLanguage } from '../context/LanguageContext';
+import { localizeCareerData, localizeRoadmapModule } from '../i18n/localizeData';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { CompletedItemCard, StatusBadge } from '../components/ui/StatusBadge';
 
 export function CareerPage({ canonical }) {
+  const { language, isArabic, t, enContent } = useLanguage();
   const [openStages, setOpenStages] = useState({ 'stage-1': true });
+
+  const localizedCareer = useMemo(
+    () =>
+      localizeCareerData(
+        {
+          note: CAREER_BENCHMARK_NOTE,
+          stages: CAREER_EVOLUTION_STAGES,
+          salary: SALARY_BENCHMARKS,
+          timeline: APPLICATION_READINESS_TIMELINE
+        },
+        language,
+        enContent
+      ),
+    [language, enContent]
+  );
 
   const topicLookup = useMemo(() => {
     const map = {};
-    ROADMAP_MODULES.forEach((mod) => {
-      (mod.topics || []).forEach((t) => {
-        map[t.id] = { topic: t, module: mod };
+    ROADMAP_MODULES.forEach((rawMod) => {
+      const mod = localizeRoadmapModule(rawMod, language, enContent);
+      (mod.topics || []).forEach((top) => {
+        map[top.id] = { topic: top, module: mod };
       });
     });
     return map;
-  }, []);
+  }, [language, enContent]);
 
   const isTopicCompleted = (topicId) => {
     if (!canonical?.available) return false;
@@ -68,22 +87,31 @@ export function CareerPage({ canonical }) {
             <span>CAREER PATH EVOLUTION &amp; INDICATIVE MARKET BENCHMARKS</span>
           </span>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900">
-            مسار التطور المهني وتقديرات السوق (2026–2027)
+            {t(
+              'مسار التطور المهني وتقديرات السوق (2026–2027)',
+              'Career Path Evolution & Market Benchmarks (2026–2027)'
+            )}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            خط زمني من Junior DevOps حتى Platform / AI Infrastructure Architect، مرتبط بمهارات المسار وخطة التقديم الواقعية.
+            {t(
+              'خط زمني من Junior DevOps حتى Platform / AI Infrastructure Architect، مرتبط بمهارات المسار وخطة التقديم الواقعية.',
+              'Progression timeline from Junior DevOps to Platform / AI Infrastructure Architect, tied directly to roadmap skills and realistic application milestones.'
+            )}
           </p>
         </div>
 
         <div className="p-3.5 rounded-2xl bg-white/90 border border-blue-200 flex items-start gap-2.5 text-xs text-slate-700">
           <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-          <span>{CAREER_BENCHMARK_NOTE}</span>
+          <span>{localizedCareer.note}</span>
         </div>
 
         {canonical?.available && canonical.gates?.items?.length > 0 && (
           <div className="pt-2 space-y-2">
             <div className="text-xs font-extrabold text-slate-900">
-              بوابات الجاهزية المهنية الرسمية (Career Evidence Gates — Canonical Read-Only)
+              {t(
+                'بوابات الجاهزية المهنية الرسمية (Career Evidence Gates — Canonical Read-Only)',
+                'Career Evidence Gates (Canonical Read-Only)'
+              )}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {canonical.gates.items.map((gate) => (
@@ -107,34 +135,37 @@ export function CareerPage({ canonical }) {
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-black text-slate-900">
-            التدرج الوظيفي (0–2 سنوات ← 10+ سنوات)
+            {t(
+              'التدرج الوظيفي (0–2 سنوات ← 10+ سنوات)',
+              'Career Progression (0–2 yrs → 10+ yrs)'
+            )}
           </h2>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => {
                 const all = {};
-                CAREER_EVOLUTION_STAGES.forEach((s) => {
+                localizedCareer.stages.forEach((s) => {
                   all[s.id] = true;
                 });
                 setOpenStages(all);
               }}
               className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
-              فتح الكل
+              {t('فتح الكل', 'Expand All')}
             </button>
             <button
               type="button"
               onClick={() => setOpenStages({ 'stage-1': true })}
               className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
-              طي المستقبلية
+              {t('طي المستقبلية', 'Collapse Future Stages')}
             </button>
           </div>
         </div>
 
-        <div className="relative space-y-4 md:pr-9 md:before:content-[''] md:before:absolute md:before:right-3.5 md:before:top-6 md:before:bottom-6 md:before:w-[2px] md:before:bg-slate-200">
-          {CAREER_EVOLUTION_STAGES.map((stage, idx) => {
+        <div className="relative space-y-4 md:ps-9 md:before:content-[''] md:before:absolute md:before:start-3.5 md:before:top-6 md:before:bottom-6 md:before:w-[2px] md:before:bg-slate-200">
+          {localizedCareer.stages.map((stage, idx) => {
             const isOpen = !!openStages[stage.id];
             const gapItems = stage.skillsGapCheck || [];
             const gapDoneCount = gapItems.filter((sg) => isTopicCompleted(sg.topicId)).length;
@@ -148,7 +179,7 @@ export function CareerPage({ canonical }) {
               <div key={stage.id} className="relative">
                 {/* Timeline node */}
                 <div
-                  className={`hidden md:flex absolute -right-[33px] top-6 w-7 h-7 rounded-full items-center justify-center font-mono text-xs font-bold z-10 ring-4 ${
+                  className={`hidden md:flex absolute -start-[33px] top-6 w-7 h-7 rounded-full items-center justify-center font-mono text-xs font-bold z-10 ring-4 ${
                     stage.isCurrentTarget
                       ? 'bg-blue-600 text-white ring-blue-100'
                       : 'bg-white border-2 border-slate-300 text-slate-600 ring-slate-100'
@@ -186,7 +217,11 @@ export function CareerPage({ canonical }) {
                           ) : (
                             <Clock className="w-3 h-3 text-slate-500" />
                           )}
-                          <span>{stage.isCurrentTarget ? 'الهدف الحالي' : 'مرحلة مستقبلية'}</span>
+                          <span>
+                            {stage.isCurrentTarget
+                              ? t('الهدف الحالي', 'Current Target')
+                              : t('مرحلة مستقبلية', 'Future Stage')}
+                          </span>
                         </span>
                       </div>
                       <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
@@ -196,8 +231,11 @@ export function CareerPage({ canonical }) {
 
                     <div className="flex items-center gap-3 shrink-0">
                       {gapItems.length > 0 && (
-                        <span className="px-2.5 py-1 rounded-xl bg-slate-50 border border-slate-200 font-mono text-[11px] font-bold text-slate-700">
-                          أدوات المسار: {gapDoneCount}/{gapItems.length}
+                        <span className="px-2.5 py-1 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-bold text-slate-700">
+                          {t('أدوات المسار:', 'Roadmap Tools:')}{' '}
+                          <span className="font-mono">
+                            {gapDoneCount}/{gapItems.length}
+                          </span>
                         </span>
                       )}
                       <ChevronDown
@@ -221,7 +259,7 @@ export function CareerPage({ canonical }) {
                             }`}
                           >
                             <div className="text-[11px] font-extrabold text-slate-900">
-                              حالة المستخدم الحالية (User Status)
+                              {t('حالة المستخدم الحالية (User Status)', 'Current User Status')}
                             </div>
                             <p className="text-xs font-bold text-slate-800">{stage.userStatus}</p>
                           </div>
@@ -229,7 +267,7 @@ export function CareerPage({ canonical }) {
                           <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-100 space-y-1">
                             <div className="text-[11px] font-extrabold text-blue-900 flex items-center gap-1.5">
                               <Layers className="w-3.5 h-3.5" />
-                              <span>نطاق الدور (Role Scope)</span>
+                              <span>{t('نطاق الدور (Role Scope)', 'Role Scope')}</span>
                             </div>
                             <p className="text-xs text-slate-800 leading-relaxed">
                               {stage.roleScope}
@@ -241,7 +279,7 @@ export function CareerPage({ canonical }) {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1.5">
                             <strong className="text-xs font-extrabold text-slate-900 block">
-                              المسؤوليات (Responsibilities)
+                              {t('المسؤوليات (Responsibilities)', 'Responsibilities')}
                             </strong>
                             <ul className="list-disc list-inside text-xs text-slate-700 space-y-1 leading-relaxed">
                               {stage.responsibilities.map((r) => (
@@ -254,7 +292,12 @@ export function CareerPage({ canonical }) {
                             <div className="space-y-1">
                               <strong className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
                                 <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
-                                <span>توقعات الإنتاج (Production Expectations)</span>
+                                <span>
+                                  {t(
+                                    'توقعات الإنتاج (Production Expectations)',
+                                    'Production Expectations'
+                                  )}
+                                </span>
                               </strong>
                               <p className="text-xs text-slate-700 leading-relaxed">
                                 {stage.productionExpectations}
@@ -264,7 +307,12 @@ export function CareerPage({ canonical }) {
                             <div className="space-y-1 pt-2 border-t border-slate-200/60">
                               <strong className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
                                 <FolderGit2 className="w-3.5 h-3.5 text-blue-600" />
-                                <span>المشاريع العملية (Practical Projects)</span>
+                                <span>
+                                  {t(
+                                    'المشاريع العملية (Practical Projects)',
+                                    'Practical Projects'
+                                  )}
+                                </span>
                               </strong>
                               <div className="flex flex-wrap gap-1.5">
                                 {stage.practicalProjects.map((proj) => (
@@ -284,7 +332,7 @@ export function CareerPage({ canonical }) {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div className="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-100 space-y-2">
                             <strong className="text-xs font-extrabold text-indigo-900 block">
-                              المهارات المطلوبة (Required Skills)
+                              {t('المهارات المطلوبة (Required Skills)', 'Required Skills')}
                             </strong>
                             <div className="flex flex-wrap gap-1.5">
                               {stage.requiredSkills.map((sk) => (
@@ -301,15 +349,15 @@ export function CareerPage({ canonical }) {
                           <div className="p-4 rounded-2xl bg-blue-50/50 border border-blue-100 space-y-2">
                             <strong className="text-xs font-extrabold text-blue-900 flex items-center gap-1.5">
                               <Wrench className="w-3.5 h-3.5" />
-                              <span>الأدوات (Tools)</span>
+                              <span>{t('الأدوات (Tools)', 'Tools')}</span>
                             </strong>
                             <div className="flex flex-wrap gap-1.5">
-                              {stage.tools.map((t) => (
+                              {stage.tools.map((tool) => (
                                 <span
-                                  key={t}
+                                  key={tool}
                                   className="px-2.5 py-1 rounded-lg bg-white border border-blue-100 font-mono text-[11px] text-slate-800"
                                 >
-                                  {t}
+                                  {tool}
                                 </span>
                               ))}
                             </div>
@@ -319,7 +367,10 @@ export function CareerPage({ canonical }) {
                         {/* 7. User Skills Gap (linked to roadmap topics) */}
                         <div className="space-y-2">
                           <strong className="text-xs font-extrabold text-slate-900 block">
-                            فجوة المهارات المرتبطة بخارطة الطريق (User Skills Gap)
+                            {t(
+                              'فجوة المهارات المرتبطة بخارطة الطريق (User Skills Gap)',
+                              'User Skills Gap (Linked to Roadmap)'
+                            )}
                           </strong>
                           {gapItems.length > 0 ? (
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -359,7 +410,10 @@ export function CareerPage({ canonical }) {
                           ) : (
                             <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200/70 rounded-xl p-3">
                               {stage.skillsGapNote ||
-                                'تعتمد هذه المرحلة على الخبرة الإنتاجية والمعمارية التراكمية بعد إتمام المسار الأساسي و Bonus Track.'}
+                                t(
+                                  'تعتمد هذه المرحلة على الخبرة الإنتاجية والمعمارية التراكمية بعد إتمام المسار الأساسي و Bonus Track.',
+                                  'This stage relies on cumulative production and architectural experience after completing the core roadmap and Bonus Track.'
+                                )}
                             </p>
                           )}
                         </div>
@@ -367,7 +421,7 @@ export function CareerPage({ canonical }) {
                         {/* 8. Readiness Checklist */}
                         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1.5">
                           <strong className="text-xs font-extrabold text-slate-900 block">
-                            قائمة الجاهزية (Readiness Checklist)
+                            {t('قائمة الجاهزية (Readiness Checklist)', 'Readiness Checklist')}
                           </strong>
                           <ul className="list-disc list-inside text-xs text-slate-700 space-y-1">
                             {(stage.readinessChecklist || []).map((rc) => (
@@ -391,16 +445,22 @@ export function CareerPage({ canonical }) {
           <CalendarClock className="w-5 h-5 text-blue-600" />
           <div>
             <h2 className="text-base font-extrabold text-slate-900">
-              خطة التقديم المرحلية للسوق (Application Readiness Timeline)
+              {t(
+                'خطة التقديم المرحلية للسوق (Application Readiness Timeline)',
+                'Phased Market Application Timeline'
+              )}
             </h2>
             <p className="text-[11px] text-slate-500">
-              مربوطة مباشرة بنسبة إنجازك الفعلي في موديولات الخارطة
+              {t(
+                'مربوطة مباشرة بنسبة إنجازك الفعلي في موديولات الخارطة',
+                'Tied directly to your actual verified completion across roadmap modules'
+              )}
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {APPLICATION_READINESS_TIMELINE.map((item) => {
+          {localizedCareer.timeline.map((item) => {
             const prog = getModulesProgressPct(item.moduleIds || []);
             const ready = prog.pct >= 100;
 
@@ -409,7 +469,7 @@ export function CareerPage({ canonical }) {
                 key={item.id || item.phase}
                 className={`p-4 rounded-2xl border space-y-2.5 ${
                   ready
-                    ? 'bg-emerald-500/10 border-l-4 border-emerald-500 border-emerald-200'
+                    ? 'bg-emerald-500/10 border-s-4 border-emerald-500 border-emerald-200'
                     : 'bg-white border-slate-200/80'
                 }`}
               >
@@ -419,7 +479,7 @@ export function CareerPage({ canonical }) {
                   </div>
                   {ready && (
                     <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-900 text-[10px] font-bold shrink-0">
-                      ✅ مكتمل
+                      ✅ {t('مكتمل', 'Completed')}
                     </span>
                   )}
                 </div>
@@ -428,8 +488,12 @@ export function CareerPage({ canonical }) {
                 <ProgressBar
                   value={prog.pct}
                   size="sm"
-                  label="جاهزية الأقسام المعتمدة"
-                  sublabel={`${prog.doneSubs}/${prog.totalSubs} قسم`}
+                  label={t('جاهزية الأقسام المعتمدة', 'Verified Sections Readiness')}
+                  sublabel={
+                    isArabic
+                      ? `${prog.doneSubs}/${prog.totalSubs} قسم`
+                      : `${prog.doneSubs}/${prog.totalSubs} sections`
+                  }
                 />
               </div>
             );
@@ -445,24 +509,27 @@ export function CareerPage({ canonical }) {
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-extrabold text-slate-900">
-                  مؤشرات الرواتب في مصر والعمل عن بُعد
+                  {t(
+                    'مؤشرات الرواتب في مصر والعمل عن بُعد',
+                    'Egypt & Remote Compensation Benchmarks'
+                  )}
                 </h2>
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-mono font-bold">
-                  {SALARY_BENCHMARKS.badge}
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-bold">
+                  {localizedCareer.salary.badge}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-600">{SALARY_BENCHMARKS.disclaimer}</p>
-              <p className="text-[11px] text-slate-500">{SALARY_BENCHMARKS.sourceNote}</p>
+              <p className="text-[11px] text-slate-600">{localizedCareer.salary.disclaimer}</p>
+              <p className="text-[11px] text-slate-500">{localizedCareer.salary.sourceNote}</p>
             </div>
           </div>
 
           <span className="px-3 py-1 rounded-xl bg-slate-100 border border-slate-200 font-mono text-[11px] font-bold text-slate-700">
-            Last Verified: {SALARY_BENCHMARKS.lastVerified}
+            Last Verified: {localizedCareer.salary.lastVerified}
           </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {SALARY_BENCHMARKS.markets.map((m) => (
+          {localizedCareer.salary.markets.map((m) => (
             <div
               key={m.market}
               className="p-4 rounded-2xl bg-white border border-slate-200/80 space-y-3 text-xs"
@@ -473,18 +540,18 @@ export function CareerPage({ canonical }) {
                   {m.currency}
                 </span>
               </div>
-              <div className="font-mono space-y-1.5 text-slate-800 bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div className="space-y-1.5 text-slate-800 bg-slate-50 rounded-xl p-3 border border-slate-100">
                 <div className="flex justify-between gap-2">
-                  <span className="text-slate-500">Junior:</span>
-                  <span className="font-bold">{m.junior}</span>
+                  <span className="text-slate-500 font-mono">Junior:</span>
+                  <span className="font-bold font-mono">{m.junior}</span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-slate-500">Mid:</span>
-                  <span className="font-bold">{m.mid}</span>
+                  <span className="text-slate-500 font-mono">Mid:</span>
+                  <span className="font-bold font-mono">{m.mid}</span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-slate-500">Senior:</span>
-                  <span className="font-bold">{m.senior}</span>
+                  <span className="text-slate-500 font-mono">Senior:</span>
+                  <span className="font-bold font-mono">{m.senior}</span>
                 </div>
               </div>
               <p className="text-[11px] text-slate-500 leading-relaxed">{m.notes}</p>
