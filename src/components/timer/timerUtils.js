@@ -1,17 +1,17 @@
 export const STUDY_CATEGORIES = [
-  { value: 'video', label: 'فيديو / قراءة (Video)' },
-  { value: 'lab', label: 'لاب عملي (Lab)' },
-  { value: 'coding', label: 'برمجة (Coding)' },
-  { value: 'troubleshooting', label: 'تشخيص أعطال (Troubleshooting)' },
-  { value: 'quiz', label: 'كويز / اختبار (Quiz)' },
-  { value: 'review', label: 'مراجعة (Review)' },
-  { value: 'project', label: 'مشروع (Project)' }
+  { value: 'video', label: 'فيديو / قراءة (Video)', labelAr: 'فيديو / قراءة', labelEn: 'Video / Reading' },
+  { value: 'lab', label: 'لاب عملي (Lab)', labelAr: 'لاب عملي', labelEn: 'Hands-on Lab' },
+  { value: 'coding', label: 'برمجة (Coding)', labelAr: 'برمجة', labelEn: 'Coding' },
+  { value: 'troubleshooting', label: 'تشخيص أعطال (Troubleshooting)', labelAr: 'تشخيص أعطال', labelEn: 'Troubleshooting' },
+  { value: 'quiz', label: 'كويز / اختبار (Quiz)', labelAr: 'كويز / اختبار', labelEn: 'Quiz' },
+  { value: 'review', label: 'مراجعة (Review)', labelAr: 'مراجعة', labelEn: 'Review' },
+  { value: 'project', label: 'مشروع (Project)', labelAr: 'مشروع', labelEn: 'Project Delivery' }
 ];
 
 export const STUDY_DIFFICULTIES = [
-  { value: 'beginner', label: 'مبتدئ (Beginner)' },
-  { value: 'intermediate', label: 'متوسط (Intermediate)' },
-  { value: 'advanced', label: 'متقدم (Advanced)' }
+  { value: 'beginner', label: 'مبتدئ (Beginner)', labelAr: 'مبتدئ', labelEn: 'Beginner' },
+  { value: 'intermediate', label: 'متوسط (Intermediate)', labelAr: 'متوسط', labelEn: 'Intermediate' },
+  { value: 'advanced', label: 'متقدم (Advanced)', labelAr: 'متقدم', labelEn: 'Advanced' }
 ];
 
 const CATEGORY_MAP = {

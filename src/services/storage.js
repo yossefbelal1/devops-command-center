@@ -24,14 +24,20 @@ export const LEGACY_LOCALSTORAGE_KEYS = [
 
 export const SUMMARY_LOCALSTORAGE_KEY = 'devops_command_center_summary';
 export const FALLBACK_LOCALSTORAGE_KEY = 'devops_command_center_fallback';
+export const LANGUAGE_LOCALSTORAGE_KEY = 'devops_command_center_lang';
 
 export const EXECUTION_STATUSES = ['not_started', 'in_progress', 'completed'];
 export const MASTERY_STATUSES = ['unverified', 'practiced', 'mastered'];
 export const REVIEW_INTERVAL_DAYS = 30;
 export const SCHEMA_VERSION = 2;
 
+export function normalizeLanguage(lang) {
+  return String(lang || '').trim().toLowerCase() === 'en' ? 'en' : 'ar';
+}
+
 export const DEFAULT_APP_STATE = {
   schemaVersion: SCHEMA_VERSION,
+  language: 'ar',
   migratedFrom: null,
   migratedAt: null,
   updatedAt: null,
@@ -496,6 +502,7 @@ export function normalizeAppState(rawData = {}) {
 
   return {
     schemaVersion: SCHEMA_VERSION,
+    language: normalizeLanguage(data.language),
     migratedFrom: data.migratedFrom || null,
     migratedAt: data.migratedAt || null,
     updatedAt: data.updatedAt || null,
@@ -578,6 +585,7 @@ function stateToStorePayloads(state) {
     {
       key: 'preferences',
       schemaVersion: SCHEMA_VERSION,
+      language: normalized.language,
       migratedFrom: normalized.migratedFrom,
       migratedAt: normalized.migratedAt,
       updatedAt: timestamp,
@@ -680,6 +688,7 @@ function storePayloadsToState(rawStores) {
 
   return normalizeAppState({
     schemaVersion: prefs.schemaVersion || SCHEMA_VERSION,
+    language: normalizeLanguage(prefs.language),
     migratedFrom: prefs.migratedFrom || null,
     migratedAt: prefs.migratedAt || null,
     updatedAt: prefs.updatedAt || null,
@@ -739,6 +748,7 @@ export function buildSummarySnapshot(state) {
 
   return {
     schemaVersion: SCHEMA_VERSION,
+    language: s.language,
     updatedAt: s.updatedAt || nowIso(),
     targetWeeklyHours: s.targetWeeklyHours,
     activeTimer: s.activeTimer,
@@ -829,6 +839,7 @@ export function isFreshDefaultState(state) {
     (entry) => entry?.action && entry.action !== 'reset'
   );
   const customWeeklyHours = Number(state.targetWeeklyHours) !== 7.5;
+  const customLanguage = normalizeLanguage(state.language) !== 'ar';
 
   return !(
     hasTopicProgress ||
@@ -841,6 +852,7 @@ export function isFreshDefaultState(state) {
     hasActiveTimer ||
     hasMeaningfulAudit ||
     customWeeklyHours ||
+    customLanguage ||
     Boolean(state.migratedFrom)
   );
 }

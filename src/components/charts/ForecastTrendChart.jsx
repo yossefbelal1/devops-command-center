@@ -1,13 +1,18 @@
 import React, { useState, useMemo } from 'react';
 import { TrendingUp, TrendingDown, Minus, Activity } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export function ForecastTrendChart({
   forecast = null,
   sessions = [],
-  title = 'منحنى السرعة والتوقع التكيفي',
+  title,
   className = ''
 }) {
+  const { t } = useLanguage();
   const [hoveredIdx, setHoveredIdx] = useState(null);
+
+  const resolvedTitle =
+    title || t('منحنى السرعة والتوقع التكيفي', 'Velocity & Adaptive Forecast Trend');
 
   const baselineHours =
     forecast?.baselineRemainingHours ?? forecast?.originalPlanRemainingHours ?? 0;
@@ -39,13 +44,13 @@ export function ForecastTrendChart({
       return {
         id: s.id || idx,
         label: shortDate,
-        title: s.topicTitle || s.topic || 'جلسة مذاكرة',
+        title: s.topicTitle || s.topic || t('جلسة مذاكرة', 'Study Session'),
         velocity: Number(velocity.toFixed(2)),
         activeMins: Number(s.actualActiveMinutes),
         estMins: Number(s.estimatedMinutes)
       };
     });
-  }, [sessions]);
+  }, [sessions, t]);
 
   // SVG dimensions for velocity trend chart
   const svgW = 520;
@@ -105,9 +110,12 @@ export function ForecastTrendChart({
     <div className={`glass-v5 rounded-3xl p-5 sm:p-6 space-y-5 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-extrabold text-slate-900">{title}</h3>
+          <h3 className="text-sm font-extrabold text-slate-900">{resolvedTitle}</h3>
           <p className="text-[11px] text-slate-500 mt-0.5">
-            مقارنة سرعتك الفعلية (1.0x = الخطة القياسية) مع نطاق الساعات المتبقية
+            {t(
+              'مقارنة سرعتك الفعلية (1.0x = الخطة القياسية) مع نطاق الساعات المتبقية',
+              'Actual learning velocity (1.0x = baseline pace) vs expected remaining hours band'
+            )}
           </p>
         </div>
 
@@ -116,10 +124,11 @@ export function ForecastTrendChart({
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-bold ${trendBadgeClass}`}
           >
             <TrendIcon className="w-3.5 h-3.5" />
-            <span>{trend}</span>
+            <span>{t(`forecast.trend.${trend}`)}</span>
           </span>
-          <span className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-mono font-bold">
-            Confidence: {confidence}
+          <span className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold">
+            {t('الثقة:', 'Confidence:')}{' '}
+            <span className="font-mono">{confidence}</span>
           </span>
         </div>
       </div>
@@ -127,16 +136,28 @@ export function ForecastTrendChart({
       {/* Remaining Hours Adaptive Range Band */}
       <div className="bg-white/90 rounded-2xl border border-slate-200/80 p-4 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-bold text-slate-700">نطاق الساعات المتبقية المتوقعة</span>
-          <div className="flex items-center gap-3 font-mono text-[11px]">
-            <span className="text-slate-500">الخطة: {baselineHours}h</span>
+          <span className="font-bold text-slate-700">
+            {t('نطاق الساعات المتبقية المتوقعة', 'Expected Remaining Hours Band')}
+          </span>
+          <div className="flex items-center gap-3 text-[11px]">
+            <span className="text-slate-500">
+              {t('الخطة:', 'Baseline:')}{' '}
+              <span className="font-mono">{baselineHours}h</span>
+            </span>
             <span className="font-bold text-blue-700">
-              المتوقع: {expectedHours}h ({minHours}h – {maxHours}h)
+              {t('المتوقع:', 'Expected:')}{' '}
+              <span className="font-mono">
+                {expectedHours}h ({minHours}h – {maxHours}h)
+              </span>
             </span>
           </div>
         </div>
 
-        <svg viewBox="0 0 400 38" className="w-full h-10 overflow-visible" aria-label="نطاق الساعات المتوقعة">
+        <svg
+          viewBox="0 0 400 38"
+          className="w-full h-10 overflow-visible"
+          aria-label={t('نطاق الساعات المتوقعة', 'Expected remaining hours band')}
+        >
           {/* Track */}
           <rect x="0" y="14" width="400" height="10" rx="5" fill="#E2E8F0" />
           {/* Adaptive min..max confidence band */}
@@ -178,10 +199,16 @@ export function ForecastTrendChart({
           <div className="py-8 flex flex-col items-center justify-center text-center gap-2 text-slate-500">
             <Activity className="w-6 h-6 text-blue-500" />
             <div className="text-xs font-bold text-slate-700">
-              بانتظار جلستين صالحتين على الأقل لرسم المنحنى الزمني
+              {t(
+                'بانتظار جلستين صالحتين على الأقل لرسم المنحنى الزمني',
+                'Waiting for at least 2 valid sessions to plot the velocity trend'
+              )}
             </div>
             <div className="text-[11px] text-slate-400">
-              معدل السرعة الحالي يعتمد على المعامل القياسي 1.0x حتى تتراكم الجلسات غير المتقطعة.
+              {t(
+                'معدل السرعة الحالي يعتمد على المعامل القياسي 1.0x حتى تتراكم الجلسات غير المتقطعة.',
+                'Current forecast uses the 1.0x baseline velocity until uninterrupted sessions accumulate.'
+              )}
             </div>
           </div>
         ) : (
@@ -189,7 +216,7 @@ export function ForecastTrendChart({
             viewBox={`0 0 ${svgW} ${svgH}`}
             className="w-full h-auto overflow-visible select-none"
             role="img"
-            aria-label={title}
+            aria-label={resolvedTitle}
           >
             <defs>
               <linearGradient id="velocityAreaGrad" x1="0" y1="0" x2="0" y2="1">
@@ -279,7 +306,7 @@ export function ForecastTrendChart({
               textAnchor="end"
               className="fill-emerald-700 text-[9.5px] font-bold"
             >
-              السرعة القياسية 1.0x
+              {t('السرعة القياسية 1.0x', 'Baseline 1.0x')}
             </text>
           </svg>
         )}

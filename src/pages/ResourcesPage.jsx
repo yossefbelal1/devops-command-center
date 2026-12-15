@@ -18,9 +18,12 @@ import {
 } from 'lucide-react';
 import { ROADMAP_META } from '../data/roadmapData';
 import { RESOURCES_CATALOG, RESOURCE_CATEGORIES } from '../data/resourcesData';
+import { useLanguage } from '../context/LanguageContext';
+import { localizeResources, localizeRoadmapMeta } from '../i18n/localizeData';
 import { EmptyState } from '../components/ui/EmptyState';
 
 export function ResourcesPage({ appState, actions }) {
+  const { language, isArabic, t, enContent } = useLanguage();
   const [searchParams] = useSearchParams();
   const [weeklyTarget, setWeeklyTarget] = useState(
     String(appState.targetWeeklyHours || appState.weeklyStudyHours || 7.5)
@@ -37,11 +40,21 @@ export function ResourcesPage({ appState, actions }) {
     if (qParam !== null) setResourceQuery(qParam);
   }, [searchParams]);
 
+  const roadmapMeta = useMemo(
+    () => localizeRoadmapMeta(ROADMAP_META, language, enContent),
+    [language, enContent]
+  );
+
+  const localizedCatalog = useMemo(
+    () => localizeResources(RESOURCES_CATALOG, language, enContent),
+    [language, enContent]
+  );
+
   const moduleNumbers = ['01', '02', '03', '04', '05', '06', '07'];
 
   const filteredResources = useMemo(() => {
     const q = resourceQuery.trim().toLowerCase();
-    return RESOURCES_CATALOG.filter((r) => {
+    return localizedCatalog.filter((r) => {
       if (providerFilter !== 'all' && r.provider !== providerFilter) return false;
       if (moduleFilter !== 'all' && r.moduleNumber !== moduleFilter) return false;
       if (!q) return true;
@@ -50,15 +63,24 @@ export function ResourcesPage({ appState, actions }) {
         r.provider.toLowerCase().includes(q) ||
         (r.instructor || '').toLowerCase().includes(q) ||
         (r.description || '').toLowerCase().includes(q) ||
-        (r.tags || []).some((t) => t.toLowerCase().includes(q))
+        (r.tags || []).some((tag) => tag.toLowerCase().includes(q))
       );
     });
-  }, [resourceQuery, providerFilter, moduleFilter]);
+  }, [localizedCatalog, resourceQuery, providerFilter, moduleFilter]);
+
+  const formatResourceLang = (langLabel) => {
+    if (isArabic) return langLabel;
+    if (!langLabel) return 'English';
+    if (langLabel === 'عربي') return 'Arabic';
+    if (langLabel === 'إنجليزي') return 'English';
+    if (langLabel.includes('عربي') && langLabel.includes('إنجليزي')) return 'Arabic / English';
+    return langLabel;
+  };
 
   const handleSaveWeeklyTarget = (e) => {
     e.preventDefault();
     actions.setTargetWeeklyHours(weeklyTarget);
-    setTargetSavedMsg('تم حفظ الهدف الأسبوعي بنجاح.');
+    setTargetSavedMsg(t('تم حفظ الهدف الأسبوعي بنجاح.', 'Weekly study target saved successfully.'));
     setTimeout(() => setTargetSavedMsg(''), 3000);
   };
 
@@ -77,13 +99,17 @@ export function ResourcesPage({ appState, actions }) {
     if (res.ok) {
       setBackupStatus({
         ok: true,
-        message: `تمت الاستعادة بنجاح (${res.counts?.totalRecords || 0} سجل) وتم تحديث كل المخازن في IndexedDB.`
+        message: isArabic
+          ? `تمت الاستعادة بنجاح (${res.counts?.totalRecords || 0} سجل) وتم تحديث كل المخازن في IndexedDB.`
+          : `Restore succeeded (${res.counts?.totalRecords || 0} records) and all IndexedDB stores were updated.`
       });
       setBackupPreview(null);
     } else {
       setBackupStatus({
         ok: false,
-        message: res.errors?.join(' ') || 'فشلت عملية الاستعادة وتم التراجع بأمان.'
+        message:
+          res.errors?.join(' ') ||
+          t('فشلت عملية الاستعادة وتم التراجع بأمان.', 'Restore failed and rolled back safely.')
       });
     }
   };
@@ -91,14 +117,20 @@ export function ResourcesPage({ appState, actions }) {
   const handleReset = async () => {
     if (
       window.confirm(
-        'هل أنت متأكد من إعادة ضبط كل البيانات والجلسات في IndexedDB إلى الوضع الافتراضي؟'
+        t(
+          'هل أنت متأكد من إعادة ضبط كل البيانات والجلسات في IndexedDB إلى الوضع الافتراضي؟',
+          'Are you sure you want to reset all data and sessions in IndexedDB to defaults?'
+        )
       )
     ) {
       await actions.resetAll();
       setBackupPreview(null);
       setBackupStatus({
         ok: true,
-        message: 'تمت إعادة ضبط قاعدة البيانات إلى الحالة الافتراضية.'
+        message: t(
+          'تمت إعادة ضبط قاعدة البيانات إلى الحالة الافتراضية.',
+          'Database reset to default state.'
+        )
       });
     }
   };
@@ -110,7 +142,10 @@ export function ResourcesPage({ appState, actions }) {
           CURATED RESOURCES CATALOG, SETTINGS &amp; JSON BACKUP/RESTORE
         </span>
         <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-          مكتبة المصادر والإعدادات والنسخ الاحتياطي
+          {t(
+            'مكتبة المصادر والإعدادات والنسخ الاحتياطي',
+            'Resources Library, Settings & Backup'
+          )}
         </h1>
       </div>
 
@@ -121,34 +156,41 @@ export function ResourcesPage({ appState, actions }) {
             <Bookmark className="w-5 h-5 text-blue-600" />
             <div>
               <h2 className="text-base font-extrabold text-slate-900">
-                دليل المصادر والكورسات المعتمدة ({filteredResources.length} من{' '}
-                {RESOURCES_CATALOG.length})
+                {isArabic
+                  ? `دليل المصادر والكورسات المعتمدة (${filteredResources.length} من ${RESOURCES_CATALOG.length})`
+                  : `Curated Courses & Resources Directory (${filteredResources.length} of ${RESOURCES_CATALOG.length})`}
               </h2>
               <p className="text-xs text-slate-500">
-                مجمّعة بدقة حسب الموديولات السبعة ومزوّدي المحتوى المعتمدين في الخطة
+                {t(
+                  'مجمّعة بدقة حسب الموديولات السبعة ومزوّدي المحتوى المعتمدين في الخطة',
+                  'Organized across all 7 roadmap modules and verified content providers'
+                )}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={resourceQuery}
                 onChange={(e) => setResourceQuery(e.target.value)}
-                placeholder="ابحث بالاسم، المدرب، أو الوسم..."
-                className="pr-8 pl-3 py-2 rounded-xl border border-slate-200 bg-white text-xs w-56 focus:outline-none focus:border-blue-500"
+                placeholder={t(
+                  'ابحث بالاسم، المدرب، أو الوسم...',
+                  'Search by title, instructor, or tag...'
+                )}
+                className="ps-8 pe-3 py-2 rounded-xl border border-slate-200 bg-white text-xs w-56 focus:outline-none focus:border-blue-500"
               />
             </div>
 
             <select
               value={moduleFilter}
               onChange={(e) => setModuleFilter(e.target.value)}
-              aria-label="تصفية حسب الموديول"
+              aria-label={t('تصفية حسب الموديول', 'Filter by module')}
               className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700"
             >
-              <option value="all">كل الموديولات (01–07)</option>
+              <option value="all">{t('كل الموديولات (01–07)', 'All Modules (01–07)')}</option>
               {moduleNumbers.map((num) => (
                 <option key={num} value={num}>
                   Module {num}
@@ -159,10 +201,10 @@ export function ResourcesPage({ appState, actions }) {
             <select
               value={providerFilter}
               onChange={(e) => setProviderFilter(e.target.value)}
-              aria-label="تصفية حسب المزود"
+              aria-label={t('تصفية حسب المزود', 'Filter by provider')}
               className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700"
             >
-              <option value="all">كل المزودين</option>
+              <option value="all">{t('كل المزودين', 'All Providers')}</option>
               {RESOURCE_CATEGORIES.map((prov) => (
                 <option key={prov} value={prov}>
                   {prov}
@@ -183,7 +225,7 @@ export function ResourcesPage({ appState, actions }) {
                 : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
             }`}
           >
-            الكل ({RESOURCES_CATALOG.length})
+            {t('الكل', 'All')} ({RESOURCES_CATALOG.length})
           </button>
           {RESOURCE_CATEGORIES.map((prov) => (
             <button
@@ -204,9 +246,12 @@ export function ResourcesPage({ appState, actions }) {
         {filteredResources.length === 0 ? (
           <EmptyState
             icon={Bookmark}
-            title="لا توجد مصادر مطابقة للفلتر الحالي"
-            description="جرّب تغيير الموديول أو مسح كلمة البحث."
-            actionLabel="إعادة ضبط الفلاتر"
+            title={t('لا توجد مصادر مطابقة للفلتر الحالي', 'No resources match the current filters')}
+            description={t(
+              'جرّب تغيير الموديول أو مسح كلمة البحث.',
+              'Try changing the module filter or clearing your search query.'
+            )}
+            actionLabel={t('إعادة ضبط الفلاتر', 'Reset Filters')}
             onAction={() => {
               setResourceQuery('');
               setProviderFilter('all');
@@ -231,7 +276,7 @@ export function ResourcesPage({ appState, actions }) {
                     <div className="flex items-center gap-1.5">
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">
                         <Globe className="w-2.5 h-2.5" />
-                        {res.language}
+                        {formatResourceLang(res.language)}
                       </span>
                       <span className="text-[10px] font-mono font-bold text-slate-500">
                         M{res.moduleNumber} • {res.topicCode}
@@ -266,7 +311,7 @@ export function ResourcesPage({ appState, actions }) {
                     ))}
                   </div>
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 shrink-0">
-                    <span>فتح</span>
+                    <span>{t('فتح', 'Open')}</span>
                     <ExternalLink className="w-3 h-3" />
                   </span>
                 </div>
@@ -278,7 +323,7 @@ export function ResourcesPage({ appState, actions }) {
 
       {/* Portfolio Repositories */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {ROADMAP_META.portfolioRepos.map((repo) => (
+        {roadmapMeta.portfolioRepos.map((repo) => (
           <a
             key={repo.name}
             href={repo.url}
@@ -306,20 +351,30 @@ export function ResourcesPage({ appState, actions }) {
               <Database className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold text-slate-900">إعدادات الخطة والتخزين</h2>
+              <h2 className="text-base font-extrabold text-slate-900">
+                {t('إعدادات الخطة والتخزين', 'Study Plan & Storage Settings')}
+              </h2>
               <p className="text-[11px] text-slate-500">
-                IndexedDB ({appState.migratedFrom ? `مُرحّل من ${appState.migratedFrom}` : 'devops_command_center_db'})
+                IndexedDB (
+                {appState.migratedFrom
+                  ? `${t('مُرحّل من', 'migrated from')} ${appState.migratedFrom}`
+                  : 'devops_command_center_db'}
+                )
               </p>
             </div>
           </div>
 
           <form onSubmit={handleSaveWeeklyTarget} className="space-y-3">
             <label className="text-xs font-bold text-slate-700 block">
-              الساعات الأسبوعية المستهدفة (7.5 ساعة/أسبوع — 1.5 ساعة × 5 أيام = حوالي 32.5 ساعة/شهر)
+              {t(
+                'الساعات الأسبوعية المستهدفة (7.5 ساعة/أسبوع — 1.5 ساعة × 5 أيام = حوالي 32.5 ساعة/شهر)',
+                'Target Weekly Study Hours (7.5h/week — 1.5h × 5 days ≈ 32.5h/month)'
+              )}
             </label>
             <div className="flex items-center gap-2">
               <input
                 type="number"
+                dir="ltr"
                 min="1"
                 max="80"
                 step="0.5"
@@ -332,7 +387,7 @@ export function ResourcesPage({ appState, actions }) {
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition"
               >
                 <Save className="w-3.5 h-3.5" />
-                <span>حفظ الوتيرة</span>
+                <span>{t('حفظ الوتيرة', 'Save Pace')}</span>
               </button>
             </div>
             {targetSavedMsg && (
@@ -341,19 +396,31 @@ export function ResourcesPage({ appState, actions }) {
           </form>
 
           <div className="pt-3 border-t border-slate-200/80 space-y-2">
-            <div className="text-xs font-bold text-slate-700">ملخص السجلات الحالية</div>
-            <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
+            <div className="text-xs font-bold text-slate-700">
+              {t('ملخص السجلات الحالية', 'Current Local Records Summary')}
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-[11px]">
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
-                مواضيع متابعة: {Object.keys(appState.topicProgress || {}).length}
+                {t('مواضيع متابعة:', 'Tracked topics:')}{' '}
+                <span className="font-mono font-bold">
+                  {Object.keys(appState.topicProgress || {}).length}
+                </span>
               </div>
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
-                جلسات مذاكرة: {(appState.studySessions || []).length}
+                {t('جلسات مذاكرة:', 'Study sessions:')}{' '}
+                <span className="font-mono font-bold">
+                  {(appState.studySessions || []).length}
+                </span>
               </div>
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
-                سجل التدقيق: {(appState.auditLog || []).length}
+                {t('سجل التدقيق:', 'Container audit:')}{' '}
+                <span className="font-mono font-bold">{(appState.auditLog || []).length}</span>
               </div>
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
-                نقاط HiveBox: {Object.keys(appState.hivebox || {}).length}
+                {t('نقاط HiveBox:', 'HiveBox checks:')}{' '}
+                <span className="font-mono font-bold">
+                  {Object.keys(appState.hivebox || {}).length}
+                </span>
               </div>
             </div>
           </div>
@@ -365,7 +432,7 @@ export function ResourcesPage({ appState, actions }) {
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>إعادة ضبط البيانات الافتراضية</span>
+              <span>{t('إعادة ضبط البيانات الافتراضية', 'Reset to Default Data')}</span>
             </button>
           </div>
         </section>
@@ -378,10 +445,16 @@ export function ResourcesPage({ appState, actions }) {
               </div>
               <div>
                 <h2 className="text-base font-extrabold text-slate-900">
-                  النسخ الاحتياطي والاستعادة (JSON Backup &amp; Safe Rollback)
+                  {t(
+                    'النسخ الاحتياطي والاستعادة (JSON Backup & Safe Rollback)',
+                    'JSON Backup & Safe Rollback Restore'
+                  )}
                 </h2>
                 <p className="text-[11px] text-slate-600">
-                  فحص ومعاينة أعداد السجلات قبل الكتابة في IndexedDB مع تراجع آمن عند أي خطأ.
+                  {t(
+                    'فحص ومعاينة أعداد السجلات قبل الكتابة في IndexedDB مع تراجع آمن عند أي خطأ.',
+                    'Inspect and preview record counts before writing to IndexedDB, with automatic rollback on error.'
+                  )}
                 </p>
               </div>
             </div>
@@ -392,23 +465,28 @@ export function ResourcesPage({ appState, actions }) {
                 const res = actions.exportBackup();
                 setBackupStatus({
                   ok: true,
-                  message: `تم تصدير النسخة ${res.filename} (${res.counts.studySessions} جلسة، ${res.counts.subtasks} مهمة فرعية).`
+                  message: isArabic
+                    ? `تم تصدير النسخة ${res.filename} (${res.counts.studySessions} جلسة، ${res.counts.subtasks} مهمة فرعية).`
+                    : `Exported backup ${res.filename} (${res.counts.studySessions} sessions, ${res.counts.subtasks} subtasks).`
                 });
               }}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-blue-700 text-white text-xs font-bold transition"
             >
               <Download className="w-4 h-4" />
-              <span>تصدير نسخة JSON</span>
+              <span>{t('تصدير نسخة JSON', 'Export JSON Backup')}</span>
             </button>
           </div>
 
           <div className="bg-white/90 rounded-2xl border border-blue-100 p-4 space-y-3">
             <label className="text-xs font-bold text-slate-700 block">
-              استيراد ملف نسخة احتياطية للمعاينة أولاً
+              {t(
+                'استيراد ملف نسخة احتياطية للمعاينة أولاً',
+                'Import a backup JSON file to preview first'
+              )}
             </label>
             <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-blue-200 hover:border-blue-400 bg-blue-50/40 cursor-pointer text-xs font-bold text-blue-700 transition">
               <Upload className="w-4 h-4" />
-              <span>اختر ملف JSON للمعاينة والفحص</span>
+              <span>{t('اختر ملف JSON للمعاينة والفحص', 'Choose JSON file to preview & validate')}</span>
               <input
                 type="file"
                 accept="application/json,.json"
@@ -433,28 +511,41 @@ export function ResourcesPage({ appState, actions }) {
                       <AlertTriangle className="w-4 h-4 text-rose-600" />
                     )}
                     <span>
-                      معاينة: {backupPreview.fileName} ({backupPreview.format})
+                      {t('معاينة:', 'Preview:')} {backupPreview.fileName} ({backupPreview.format})
                     </span>
                   </div>
-                  <span className="text-[11px] font-mono text-slate-600">
-                    إجمالي السجلات: {backupPreview.counts?.totalRecords || 0}
+                  <span className="text-[11px] text-slate-600">
+                    {t('إجمالي السجلات:', 'Total records:')}{' '}
+                    <span className="font-mono font-bold">
+                      {backupPreview.counts?.totalRecords || 0}
+                    </span>
                   </span>
                 </div>
 
                 {backupPreview.valid ? (
                   <>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                       <div className="bg-white/90 rounded-lg p-2 border border-slate-200/70">
-                        المواضيع: {backupPreview.counts.taskProgress}
+                        {t('المواضيع:', 'Topics:')}{' '}
+                        <span className="font-mono font-bold">
+                          {backupPreview.counts.taskProgress}
+                        </span>
                       </div>
                       <div className="bg-white/90 rounded-lg p-2 border border-slate-200/70">
-                        المهام: {backupPreview.counts.subtasks}
+                        {t('المهام:', 'Subtasks:')}{' '}
+                        <span className="font-mono font-bold">{backupPreview.counts.subtasks}</span>
                       </div>
                       <div className="bg-white/90 rounded-lg p-2 border border-slate-200/70">
-                        الجلسات: {backupPreview.counts.studySessions}
+                        {t('الجلسات:', 'Sessions:')}{' '}
+                        <span className="font-mono font-bold">
+                          {backupPreview.counts.studySessions}
+                        </span>
                       </div>
                       <div className="bg-white/90 rounded-lg p-2 border border-slate-200/70">
-                        HiveBox: {backupPreview.counts.hiveboxChecks}
+                        HiveBox:{' '}
+                        <span className="font-mono font-bold">
+                          {backupPreview.counts.hiveboxChecks}
+                        </span>
                       </div>
                     </div>
 
@@ -470,14 +561,14 @@ export function ResourcesPage({ appState, actions }) {
                         onClick={handleConfirmRestore}
                         className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
                       >
-                        تأكيد الاستعادة الآن
+                        {t('تأكيد الاستعادة الآن', 'Confirm Restore Now')}
                       </button>
                       <button
                         type="button"
                         onClick={() => setBackupPreview(null)}
                         className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold"
                       >
-                        إلغاء
+                        {t('إلغاء', 'Cancel')}
                       </button>
                     </div>
                   </>

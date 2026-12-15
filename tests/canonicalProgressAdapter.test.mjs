@@ -238,7 +238,9 @@ test('supports all 8 canonical statuses with normalization and metadata', () => 
     const meta = getCanonicalStatusMeta(status);
     assert.equal(meta.status, status);
     assert.ok(meta.labelAr.length > 0);
+    assert.ok(meta.labelEn.length > 0);
     assert.ok(meta.badgeClasses.length > 0);
+    assert.equal(meta.badgeClasses.includes('border-l-'), false);
   }
   assert.equal(normalizeCanonicalStatus('quiz_completed'), 'Quiz Completed');
   assert.equal(normalizeCanonicalStatus('unknown_value'), 'Not Started');

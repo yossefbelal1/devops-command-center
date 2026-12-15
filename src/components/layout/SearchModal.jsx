@@ -4,6 +4,7 @@ import {
   Search,
   X,
   ArrowLeft,
+  ArrowRight,
   Map,
   FolderGit2,
   BookOpen,
@@ -13,6 +14,7 @@ import {
 import { ROADMAP_MODULES } from '../../data/roadmapData';
 import { HIVEBOX_DATA } from '../../data/hiveboxData';
 import { PLAYBOOK_DECISIONS } from '../../data/playbookData';
+import { useLanguage } from '../../context/LanguageContext';
 
 export function SearchModal({
   isOpen,
@@ -21,8 +23,11 @@ export function SearchModal({
   onNavigateToTopic
 }) {
   const navigate = useNavigate();
+  const { isArabic, t } = useLanguage();
   const [query, setQuery] = useState('');
   const inputRef = useRef(null);
+
+  const ForwardArrow = isArabic ? ArrowLeft : ArrowRight;
 
   useEffect(() => {
     if (isOpen) {
@@ -67,29 +72,29 @@ export function SearchModal({
     const resources = [];
 
     modules.forEach((mod) => {
-      (mod.topics || []).forEach((t) => {
+      (mod.topics || []).forEach((tItem) => {
         const hit =
-          t.title?.toLowerCase().includes(q) ||
-          t.code?.toLowerCase().includes(q) ||
-          t.whatYouDo?.toLowerCase().includes(q) ||
-          (t.tags || []).some((tag) => tag.toLowerCase().includes(q)) ||
-          (t.subtasks || []).some((s) => s.text?.toLowerCase().includes(q));
+          tItem.title?.toLowerCase().includes(q) ||
+          tItem.code?.toLowerCase().includes(q) ||
+          tItem.whatYouDo?.toLowerCase().includes(q) ||
+          (tItem.tags || []).some((tag) => tag.toLowerCase().includes(q)) ||
+          (tItem.subtasks || []).some((s) => s.text?.toLowerCase().includes(q));
         if (hit) {
-          topics.push({ mod, topic: t });
+          topics.push({ mod, topic: tItem });
         }
 
-        (t.resources || []).forEach((res) => {
+        (tItem.resources || []).forEach((res) => {
           if (
             res.label?.toLowerCase().includes(q) ||
             res.type?.toLowerCase().includes(q) ||
             res.url?.toLowerCase().includes(q)
           ) {
             resources.push({
-              id: `${t.id}-${res.label}`,
+              id: `${tItem.id}-${res.label}`,
               label: res.label,
               type: res.type || 'Resource',
               url: res.url,
-              context: `${t.code} ${t.title}`
+              context: `${tItem.code} ${tItem.title}`
             });
           }
         });
@@ -100,6 +105,7 @@ export function SearchModal({
       if (
         res.label?.toLowerCase().includes(q) ||
         res.title?.toLowerCase().includes(q) ||
+        res.description?.toLowerCase().includes(q) ||
         res.category?.toLowerCase().includes(q)
       ) {
         resources.push({
@@ -107,7 +113,7 @@ export function SearchModal({
           label: res.label || res.title,
           type: res.type || res.category || 'Resource',
           url: res.url,
-          context: res.category || 'مصادر المسار'
+          context: res.category || t('مصادر المسار', 'Roadmap Resources')
         });
       }
     });
@@ -135,6 +141,7 @@ export function SearchModal({
       (quiz.questions || []).forEach((iq) => {
         if (
           iq.question?.toLowerCase().includes(q) ||
+          iq.topic?.toLowerCase().includes(q) ||
           quiz.domain?.toLowerCase().includes(q)
         ) {
           questions.push({ domain: quiz.domain, question: iq.question, id: iq.id });
@@ -149,7 +156,7 @@ export function SearchModal({
       resources: resources.slice(0, 6),
       questions: questions.slice(0, 5)
     };
-  }, [q, modules, hiveboxPhases, playbookDecisions, interviewQuizzes, extraResources]);
+  }, [q, modules, hiveboxPhases, playbookDecisions, interviewQuizzes, extraResources, t]);
 
   if (!isOpen) return null;
 
@@ -170,7 +177,7 @@ export function SearchModal({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="بحث سريع"
+      aria-label={t('nav.searchAria')}
       className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-slate-950/80"
     >
       <div
@@ -185,13 +192,16 @@ export function SearchModal({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ابحث في الموديولات، مراحل HiveBox، قرارات Playbook، والمصادر..."
+            placeholder={t(
+              'ابحث في الموديولات، مراحل HiveBox، قرارات Playbook، والمصادر...',
+              'Search modules, HiveBox phases, Playbook decisions, quizzes & resources...'
+            )}
             className="w-full text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            aria-label="إغلاق البحث"
+            aria-label={t('إغلاق البحث', 'Close search')}
             className="min-h-[44px] min-w-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors duration-150 shrink-0"
           >
             <X className="w-4 h-4" />
@@ -203,22 +213,30 @@ export function SearchModal({
           {!q && (
             <div className="py-8 text-center text-xs text-slate-400 space-y-2">
               <div>
-                اكتب كلمة مفتاحية مثل:{' '}
-                <span className="font-mono text-slate-600">Python</span>،{' '}
-                <span className="font-mono text-slate-600">Valkey</span>،{' '}
-                <span className="font-mono text-slate-600">Kind</span>،{' '}
-                <span className="font-mono text-slate-600">Argo CD</span>، أو{' '}
+                {t('اكتب كلمة مفتاحية مثل:', 'Try searching for a keyword like:')}{' '}
+                <span className="font-mono text-slate-600">Python</span>
+                {t('، ', ', ')}
+                <span className="font-mono text-slate-600">Valkey</span>
+                {t('، ', ', ')}
+                <span className="font-mono text-slate-600">Kind</span>
+                {t('، ', ', ')}
+                <span className="font-mono text-slate-600">Argo CD</span>
+                {t('، أو ', ', or ')}
                 <span className="font-mono text-slate-600">Trivy</span>
               </div>
               <div className="text-[11px] text-slate-400">
-                اضغط <kbd className="px-1.5 py-0.5 rounded bg-slate-100 font-mono">Esc</kbd> للإغلاق
+                {t('اضغط', 'Press')}{' '}
+                <kbd dir="ltr" className="px-1.5 py-0.5 rounded bg-slate-100 font-mono">
+                  Esc
+                </kbd>{' '}
+                {t('للإغلاق', 'to close')}
               </div>
             </div>
           )}
 
           {q && !hasAny && (
             <div className="py-8 text-center text-xs text-slate-400">
-              لا توجد نتائج مطابقة لـ "{query}"
+              {t(`لا توجد نتائج مطابقة لـ "${query}"`, `No matching results for "${query}"`)}
             </div>
           )}
 
@@ -226,7 +244,7 @@ export function SearchModal({
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 px-2">
                 <Map className="w-3.5 h-3.5 text-blue-600" />
-                <span>مواضيع الموديولات</span>
+                <span>{t('مواضيع الموديولات', 'Module Topics')}</span>
               </div>
               {results.topics.map(({ mod, topic }) => (
                 <button
@@ -236,18 +254,18 @@ export function SearchModal({
                     onNavigateToTopic?.(mod.id, topic.id);
                     goTo(`/roadmap?module=${encodeURIComponent(mod.id)}&topic=${encodeURIComponent(topic.id)}`);
                   }}
-                  className="w-full p-3 rounded-xl hover:bg-blue-50 border border-transparent hover:border-blue-100 flex items-center justify-between gap-3 text-right transition-colors duration-150"
+                  className="w-full p-3 rounded-xl hover:bg-blue-50 border border-transparent hover:border-blue-100 flex items-center justify-between gap-3 text-start transition-colors duration-150"
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-extrabold text-slate-900 truncate">
-                      <span className="font-mono text-blue-600 ml-1.5">{topic.code}</span>
+                      <span className="font-mono text-blue-600 me-1.5">{topic.code}</span>
                       {topic.title}
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5 truncate">
                       Module {mod.number}: {mod.title}
                     </div>
                   </div>
-                  <ArrowLeft className="w-4 h-4 text-blue-600 shrink-0" />
+                  <ForwardArrow className="w-4 h-4 text-blue-600 shrink-0" />
                 </button>
               ))}
             </div>
@@ -257,20 +275,20 @@ export function SearchModal({
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 px-2">
                 <FolderGit2 className="w-3.5 h-3.5 text-indigo-600" />
-                <span>مراحل HiveBox</span>
+                <span>{t('مراحل HiveBox', 'HiveBox Phases')}</span>
               </div>
               {results.phases.map((phase) => (
                 <button
                   key={phase.id}
                   type="button"
                   onClick={() => goTo(`/hivebox?phase=${encodeURIComponent(phase.id)}`)}
-                  className="w-full p-3 rounded-xl hover:bg-blue-50 border border-transparent hover:border-blue-100 flex items-center justify-between gap-3 text-right transition-colors duration-150"
+                  className="w-full p-3 rounded-xl hover:bg-blue-50 border border-transparent hover:border-blue-100 flex items-center justify-between gap-3 text-start transition-colors duration-150"
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-extrabold text-slate-900 truncate">{phase.title}</div>
                     <div className="text-[11px] text-slate-500 mt-0.5 truncate">{phase.purpose}</div>
                   </div>
-                  <ArrowLeft className="w-4 h-4 text-blue-600 shrink-0" />
+                  <ForwardArrow className="w-4 h-4 text-blue-600 shrink-0" />
                 </button>
               ))}
             </div>
@@ -280,23 +298,23 @@ export function SearchModal({
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 px-2">
                 <BookOpen className="w-3.5 h-3.5 text-emerald-600" />
-                <span>قرارات الـ Engineering Playbook</span>
+                <span>{t('قرارات الـ Engineering Playbook', 'Engineering Playbook Decisions')}</span>
               </div>
               {results.decisions.map((decision) => (
                 <button
                   key={decision.step}
                   type="button"
                   onClick={() => goTo(`/playbook?step=${encodeURIComponent(decision.step)}`)}
-                  className="w-full p-3 rounded-xl hover:bg-blue-50 border border-transparent hover:border-blue-100 flex items-center justify-between gap-3 text-right transition-colors duration-150"
+                  className="w-full p-3 rounded-xl hover:bg-blue-50 border border-transparent hover:border-blue-100 flex items-center justify-between gap-3 text-start transition-colors duration-150"
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-extrabold text-slate-900 truncate">
-                      <span className="font-mono text-emerald-600 ml-1.5">#{decision.step}</span>
+                      <span className="font-mono text-emerald-600 me-1.5">#{decision.step}</span>
                       {decision.title}
                     </div>
                     <div className="text-[11px] text-slate-500 mt-0.5 truncate">{decision.stage}</div>
                   </div>
-                  <ArrowLeft className="w-4 h-4 text-blue-600 shrink-0" />
+                  <ForwardArrow className="w-4 h-4 text-blue-600 shrink-0" />
                 </button>
               ))}
             </div>
@@ -306,14 +324,14 @@ export function SearchModal({
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 px-2">
                 <Bookmark className="w-3.5 h-3.5 text-amber-600" />
-                <span>المصادر والكورسات</span>
+                <span>{t('المصادر والكورسات', 'Resources & Courses')}</span>
               </div>
               {results.resources.map((res) => (
                 <button
                   key={res.id}
                   type="button"
                   onClick={() => goTo(`/resources?q=${encodeURIComponent(res.label)}`)}
-                  className="w-full p-3 rounded-xl hover:bg-blue-50 border border-transparent hover:border-blue-100 flex items-center justify-between gap-3 text-right transition-colors duration-150"
+                  className="w-full p-3 rounded-xl hover:bg-blue-50 border border-transparent hover:border-blue-100 flex items-center justify-between gap-3 text-start transition-colors duration-150"
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-slate-900 truncate">{res.label}</div>
@@ -321,7 +339,7 @@ export function SearchModal({
                       {res.type} • {res.context}
                     </div>
                   </div>
-                  <ArrowLeft className="w-4 h-4 text-blue-600 shrink-0" />
+                  <ForwardArrow className="w-4 h-4 text-blue-600 shrink-0" />
                 </button>
               ))}
             </div>
@@ -331,20 +349,20 @@ export function SearchModal({
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 px-2">
                 <HelpCircle className="w-3.5 h-3.5 text-violet-600" />
-                <span>أسئلة الكويزات</span>
+                <span>{t('أسئلة الكويزات', 'Quiz Questions')}</span>
               </div>
               {results.questions.map((iq) => (
                 <button
                   key={iq.id}
                   type="button"
                   onClick={() => goTo('/quiz')}
-                  className="w-full p-3 rounded-xl hover:bg-blue-50 border border-transparent hover:border-blue-100 flex items-center justify-between gap-3 text-right transition-colors duration-150"
+                  className="w-full p-3 rounded-xl hover:bg-blue-50 border border-transparent hover:border-blue-100 flex items-center justify-between gap-3 text-start transition-colors duration-150"
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-slate-900 truncate">{iq.question}</div>
                     <div className="text-[11px] text-slate-500 mt-0.5">{iq.domain}</div>
                   </div>
-                  <ArrowLeft className="w-4 h-4 text-blue-600 shrink-0" />
+                  <ForwardArrow className="w-4 h-4 text-blue-600 shrink-0" />
                 </button>
               ))}
             </div>
@@ -354,14 +372,17 @@ export function SearchModal({
         {/* Sticky Footer */}
         <div className="shrink-0 px-4 sm:px-6 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
           <span className="text-[11px] text-slate-500 font-semibold">
-            تنقل فوري عبر المسار، HiveBox، Playbook، والكويزات
+            {t(
+              'تنقل فوري عبر المسار، HiveBox، Playbook، والكويزات',
+              'Instant navigation across Roadmap, HiveBox, Playbook & Quizzes'
+            )}
           </span>
           <button
             type="button"
             onClick={onClose}
             className="min-h-[44px] px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold transition-colors duration-150"
           >
-            إغلاق
+            {t('common.close')}
           </button>
         </div>
       </div>

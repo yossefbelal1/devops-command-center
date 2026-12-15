@@ -273,6 +273,7 @@ class CanonicalProgressServerTests(unittest.TestCase):
 
                     # POST /api/state & GET /api/state preserve local-only fields
                     local_state = {
+                        "language": "en",
                         "targetWeeklyHours": 9.0,
                         "activeTimer": {"topicId": "m2-5", "isRunning": True},
                         "studySessions": [{"id": "s1", "actualActiveMinutes": 45}],
@@ -291,6 +292,7 @@ class CanonicalProgressServerTests(unittest.TestCase):
                         f"http://127.0.0.1:{port}/api/state", timeout=5
                     ) as resp:
                         state_resp = json.loads(resp.read().decode("utf-8"))
+                        self.assertEqual(state_resp["state"]["language"], "en")
                         self.assertEqual(state_resp["state"]["targetWeeklyHours"], 9.0)
                         self.assertEqual(state_resp["state"]["activeTimer"]["topicId"], "m2-5")
                         self.assertEqual(

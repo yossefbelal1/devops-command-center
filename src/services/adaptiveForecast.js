@@ -25,11 +25,37 @@ export const CATEGORY_LABELS = {
   project: 'تسليم مشروع'
 };
 
+export const CATEGORY_LABELS_EN = {
+  video: 'Video / Reading',
+  lab: 'Hands-on Lab',
+  coding: 'Coding',
+  troubleshooting: 'Troubleshooting',
+  quiz: 'Quiz',
+  review: 'Review',
+  project: 'Project Delivery'
+};
+
 export const DIFFICULTY_LABELS = {
   beginner: 'مبتدئ',
   intermediate: 'متوسط',
   advanced: 'متقدم'
 };
+
+export const DIFFICULTY_LABELS_EN = {
+  beginner: 'Beginner',
+  intermediate: 'Intermediate',
+  advanced: 'Advanced'
+};
+
+export function getCategoryLabel(category, lang = 'ar') {
+  if (lang === 'en') return CATEGORY_LABELS_EN[category] || category;
+  return CATEGORY_LABELS[category] || category;
+}
+
+export function getDifficultyLabel(difficulty, lang = 'ar') {
+  if (lang === 'en') return DIFFICULTY_LABELS_EN[difficulty] || difficulty;
+  return DIFFICULTY_LABELS[difficulty] || difficulty;
+}
 
 const CATEGORY_ALIASES = {
   video: 'video',
@@ -359,24 +385,45 @@ const ARABIC_MONTHS = [
   'ديسمبر'
 ];
 
+const ENGLISH_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec'
+];
+
 /**
- * Formats an optimistic..conservative ISO date range into a friendly Arabic month-year range.
- * Example: '2027-02-10'..'2027-03-18' -> 'فبراير – مارس 2027'
+ * Formats an optimistic..conservative ISO date range into a friendly localized month-year range.
+ * Example (ar): '2027-02-10'..'2027-03-18' -> 'فبراير – مارس 2027'
+ * Example (en): '2027-02-10'..'2027-03-18' -> 'Feb – Mar 2027'
  */
-export function formatArabicMonthRange(dateMinIso, dateMaxIso) {
+export function formatMonthRange(dateMinIso, dateMaxIso, lang = 'ar') {
   if (!dateMinIso || !dateMaxIso) return '—';
   const dMin = new Date(dateMinIso);
   const dMax = new Date(dateMaxIso);
   if (Number.isNaN(dMin.getTime()) || Number.isNaN(dMax.getTime())) return '—';
 
-  const m1 = ARABIC_MONTHS[dMin.getMonth()];
+  const months = lang === 'en' ? ENGLISH_MONTHS : ARABIC_MONTHS;
+  const m1 = months[dMin.getMonth()];
   const y1 = dMin.getFullYear();
-  const m2 = ARABIC_MONTHS[dMax.getMonth()];
+  const m2 = months[dMax.getMonth()];
   const y2 = dMax.getFullYear();
 
   if (y1 === y2 && m1 === m2) return `${m1} ${y1}`;
   if (y1 === y2) return `${m1} – ${m2} ${y1}`;
   return `${m1} ${y1} – ${m2} ${y2}`;
+}
+
+export function formatArabicMonthRange(dateMinIso, dateMaxIso) {
+  return formatMonthRange(dateMinIso, dateMaxIso, 'ar');
 }
 
 /**
@@ -442,7 +489,8 @@ export function computeHiveboxRemainingForecast({
     remainingWeeks,
     remainingMonths,
     expectedDate,
-    expectedMonthLabel: formatArabicMonthRange(expectedDate, expectedDate)
+    expectedMonthLabel: formatArabicMonthRange(expectedDate, expectedDate),
+    expectedMonthLabelEn: formatMonthRange(expectedDate, expectedDate, 'en')
   };
 }
 
@@ -670,6 +718,7 @@ export function computeAdaptiveForecast({
   const expectedDate = addHoursToDateIso(adaptiveExpectedHours, effectiveWeeklyPace, now);
   const baselineDate = addHoursToDateIso(baselineRemainingHours, safeTargetWeeklyHours, now);
   const expectedMonthRangeLabel = formatArabicMonthRange(expectedDateMin, expectedDateMax);
+  const expectedMonthRangeLabelEn = formatMonthRange(expectedDateMin, expectedDateMax, 'en');
 
   const interruptedCount = Object.values(bucketVelocities).reduce(
     (sum, b) => sum + (b.interruptedCount || 0),
@@ -685,6 +734,7 @@ export function computeAdaptiveForecast({
     remainingMonthsMin,
     remainingMonthsMax,
     expectedMonthRangeLabel,
+    expectedMonthRangeLabelEn,
     expectedDateMin,
     expectedDateMax,
     expectedDate,

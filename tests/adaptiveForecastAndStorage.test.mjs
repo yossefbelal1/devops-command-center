@@ -4,9 +4,16 @@ import assert from 'node:assert/strict';
 import { adaptCanonicalProgress } from '../src/services/canonicalProgressAdapter.js';
 import {
   computeAdaptiveForecast,
-  computeHiveboxRemainingForecast
+  computeHiveboxRemainingForecast,
+  formatMonthRange,
+  getCategoryLabel,
+  getDifficultyLabel
 } from '../src/services/adaptiveForecast.js';
-import { normalizeAppState } from '../src/services/storage.js';
+import {
+  isFreshDefaultState,
+  normalizeAppState,
+  normalizeLanguage
+} from '../src/services/storage.js';
 import { ROADMAP_MODULES } from '../src/data/roadmapData.js';
 import { HIVEBOX_DATA } from '../src/data/hiveboxData.js';
 
@@ -57,6 +64,10 @@ test('computeAdaptiveForecast deducts canonical completion without overwriting l
   assert.equal(m1Breakdown.remainingHours, 0);
   assert.ok(m2Breakdown.remainingHours > 0);
   assert.equal(forecast.observationCount, 1);
+  assert.ok(typeof forecast.expectedMonthRangeLabelEn === 'string' && forecast.expectedMonthRangeLabelEn.length > 0);
+  assert.equal(getCategoryLabel('lab', 'en'), 'Hands-on Lab');
+  assert.equal(getDifficultyLabel('advanced', 'en'), 'Advanced');
+  assert.ok(formatMonthRange('2027-01-15', '2027-03-15', 'en').includes('2027'));
 });
 
 test('computeHiveboxRemainingForecast reflects canonical HiveBox phase completion', () => {
@@ -81,10 +92,12 @@ test('computeHiveboxRemainingForecast reflects canonical HiveBox phase completio
 
   assert.ok(hbForecast.completedHours > 0);
   assert.ok(hbForecast.remainingHours < hbForecast.totalHours);
+  assert.ok(typeof hbForecast.expectedMonthLabelEn === 'string' && hbForecast.expectedMonthLabelEn.length > 0);
 });
 
 test('normalizeAppState strips stale forkVerified and preserves local-only fields', () => {
   const normalized = normalizeAppState({
+    language: 'en',
     targetWeeklyHours: 12,
     activeTimer: { topicId: 'm2-5', isRunning: false },
     topicNotes: { 'm2-5': 'Review subprocess' },
@@ -94,9 +107,26 @@ test('normalizeAppState strips stale forkVerified and preserves local-only field
   });
 
   assert.equal('forkVerified' in normalized.hivebox, false);
+  assert.equal(normalized.language, 'en');
   assert.equal(normalized.targetWeeklyHours, 12);
   assert.equal(normalized.activeTimer.topicId, 'm2-5');
   assert.equal(normalized.topicNotes['m2-5'], 'Review subprocess');
   assert.equal(normalized.studySessions.length, 1);
   assert.equal(normalized.quizzes['module-1'].q1.solved, true);
+});
+
+test('normalizeLanguage and default state handle bilingual AR/EN preferences safely', () => {
+  assert.equal(normalizeLanguage('en'), 'en');
+  assert.equal(normalizeLanguage('EN'), 'en');
+  assert.equal(normalizeLanguage('ar'), 'ar');
+  assert.equal(normalizeLanguage('fr'), 'ar');
+  assert.equal(normalizeLanguage(undefined), 'ar');
+
+  const defaultNormalized = normalizeAppState({});
+  assert.equal(defaultNormalized.language, 'ar');
+  assert.equal(isFreshDefaultState(defaultNormalized), true);
+
+  const enNormalized = normalizeAppState({ language: 'en' });
+  assert.equal(enNormalized.language, 'en');
+  assert.equal(isFreshDefaultState(enNormalized), false);
 });

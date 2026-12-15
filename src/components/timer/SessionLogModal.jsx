@@ -7,6 +7,7 @@ import {
   normalizeDifficulty,
   formatDuration
 } from './timerUtils';
+import { useLanguage } from '../../context/LanguageContext';
 
 const EMPTY_DATA = {};
 
@@ -18,6 +19,7 @@ export function SessionLogModal({
   topics = [],
   initialData = EMPTY_DATA
 }) {
+  const { language, t } = useLanguage();
   const [topicId, setTopicId] = useState('');
   const [topicTitle, setTopicTitle] = useState('');
   const [category, setCategory] = useState('lab');
@@ -40,7 +42,7 @@ export function SessionLogModal({
     wasOpenRef.current = true;
 
     const defaultTopicId = initialData.topicId ?? topics[0]?.id ?? '';
-    const matchedTopic = topics.find((t) => t.id === defaultTopicId);
+    const matchedTopic = topics.find((tItem) => tItem.id === defaultTopicId);
 
     setTopicId(defaultTopicId);
     setTopicTitle(initialData.topicTitle || matchedTopic?.title || '');
@@ -83,7 +85,7 @@ export function SessionLogModal({
 
   const handleTopicSelect = (nextId) => {
     setTopicId(nextId);
-    const found = topics.find((t) => t.id === nextId);
+    const found = topics.find((tItem) => tItem.id === nextId);
     if (found) {
       setTopicTitle(found.title);
       setCategory(normalizeCategory(found.category));
@@ -100,7 +102,7 @@ export function SessionLogModal({
 
     onSubmit({
       topicId: topicId || null,
-      topicTitle: topicTitle.trim() || 'جلسة مذاكرة DevOps',
+      topicTitle: topicTitle.trim() || t('جلسة مذاكرة DevOps', 'DevOps Study Session'),
       category,
       difficulty,
       estimatedMinutes: estMins,
@@ -123,12 +125,17 @@ export function SessionLogModal({
     });
   };
 
+  const modalTitle =
+    mode === 'complete'
+      ? t('إنهاء وحفظ جلسة المذاكرة', 'Finish & Save Study Session')
+      : t('تسجيل ساعات مذاكرة إضافية', 'Log Additional Study Hours');
+
   return (
     <div
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={mode === 'complete' ? 'إنهاء وحفظ جلسة المذاكرة' : 'تسجيل ساعات مذاكرة إضافية'}
+      aria-label={modalTitle}
       className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-slate-950/80"
     >
       <form
@@ -143,18 +150,19 @@ export function SessionLogModal({
               <Clock className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-extrabold text-slate-900 truncate">
-                {mode === 'complete' ? 'إنهاء وحفظ جلسة المذاكرة' : 'تسجيل ساعات مذاكرة إضافية'}
-              </h3>
+              <h3 className="text-sm font-extrabold text-slate-900 truncate">{modalTitle}</h3>
               <p className="text-[11px] text-slate-500 truncate">
-                الوقت الفعلي يُحسب بدقة لتحديث سرعة التعلّم والتوقعات
+                {t(
+                  'الوقت الفعلي يُحسب بدقة لتحديث سرعة التعلّم والتوقعات',
+                  'Actual active time updates your learning velocity and adaptive ETA'
+                )}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="إغلاق"
+            aria-label={t('common.close')}
             className="min-h-[44px] min-w-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors duration-150 shrink-0"
           >
             <X className="w-4 h-4" />
@@ -166,13 +174,17 @@ export function SessionLogModal({
           {mode === 'complete' && (
             <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-blue-50 border border-blue-100">
               <div>
-                <div className="text-[11px] font-bold text-slate-500">الوقت النشط الفعلي</div>
+                <div className="text-[11px] font-bold text-slate-500">
+                  {t('الوقت النشط الفعلي', 'Actual Active Time')}
+                </div>
                 <div className="text-base font-black font-mono text-blue-700">
                   {formatDuration(initialData.activeSeconds || 0)}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] font-bold text-slate-500">وقت التوقف (مستبعد)</div>
+                <div className="text-[11px] font-bold text-slate-500">
+                  {t('وقت التوقف (مستبعد)', 'Paused Time (Excluded)')}
+                </div>
                 <div className="text-base font-black font-mono text-amber-700">
                   {formatDuration(initialData.pausedSeconds || 0)}
                 </div>
@@ -182,30 +194,37 @@ export function SessionLogModal({
 
           {topics.length > 0 && (
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700 block">الموضوع المرتبط</label>
+              <label className="text-xs font-bold text-slate-700 block">
+                {t('الموضوع المرتبط', 'Linked Topic')}
+              </label>
               <select
                 value={topicId}
                 onChange={(e) => handleTopicSelect(e.target.value)}
                 className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-blue-500"
               >
-                {topics.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.code ? `${t.code} — ` : ''}
-                    {t.title}
+                {topics.map((tItem) => (
+                  <option key={tItem.id} value={tItem.id}>
+                    {tItem.code ? `${tItem.code} — ` : ''}
+                    {tItem.title}
                   </option>
                 ))}
-                <option value="">موضوع مخصص / آخر</option>
+                <option value="">{t('موضوع مخصص / آخر', 'Custom / Other Topic')}</option>
               </select>
             </div>
           )}
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700 block">عنوان الجلسة</label>
+            <label className="text-xs font-bold text-slate-700 block">
+              {t('عنوان الجلسة', 'Session Title')}
+            </label>
             <input
               type="text"
               value={topicTitle}
               onChange={(e) => setTopicTitle(e.target.value)}
-              placeholder="مثال: Python DevOps Libraries — Requests & JSON"
+              placeholder={t(
+                'مثال: Python DevOps Libraries — Requests & JSON',
+                'Example: Python DevOps Libraries — Requests & JSON'
+              )}
               required
               className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-blue-500"
             />
@@ -213,7 +232,9 @@ export function SessionLogModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700 block">التصنيف (Category)</label>
+              <label className="text-xs font-bold text-slate-700 block">
+                {t('التصنيف (Category)', 'Category')}
+              </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
@@ -221,14 +242,16 @@ export function SessionLogModal({
               >
                 {STUDY_CATEGORIES.map((c) => (
                   <option key={c.value} value={c.value}>
-                    {c.label}
+                    {language === 'en' ? c.labelEn : c.label}
                   </option>
                 ))}
               </select>
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-700 block">الصعوبة (Difficulty)</label>
+              <label className="text-xs font-bold text-slate-700 block">
+                {t('الصعوبة (Difficulty)', 'Difficulty')}
+              </label>
               <select
                 value={difficulty}
                 onChange={(e) => setDifficulty(e.target.value)}
@@ -236,7 +259,7 @@ export function SessionLogModal({
               >
                 {STUDY_DIFFICULTIES.map((d) => (
                   <option key={d.value} value={d.value}>
-                    {d.label}
+                    {language === 'en' ? d.labelEn : d.label}
                   </option>
                 ))}
               </select>
@@ -245,7 +268,9 @@ export function SessionLogModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-slate-700 block">المدة النشطة (دقيقة)</label>
+              <label className="text-[11px] font-bold text-slate-700 block">
+                {t('المدة النشطة (دقيقة)', 'Active Minutes')}
+              </label>
               <input
                 type="number"
                 min="1"
@@ -253,24 +278,30 @@ export function SessionLogModal({
                 value={actualActiveMinutes}
                 onChange={(e) => setActualActiveMinutes(e.target.value)}
                 required
+                dir="ltr"
                 className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-blue-500"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-slate-700 block">مدة التوقف (دقيقة)</label>
+              <label className="text-[11px] font-bold text-slate-700 block">
+                {t('مدة التوقف (دقيقة)', 'Paused Minutes')}
+              </label>
               <input
                 type="number"
                 min="0"
                 max="720"
                 value={pausedMinutes}
                 onChange={(e) => setPausedMinutes(e.target.value)}
+                dir="ltr"
                 className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono text-slate-700 focus:outline-none focus:bg-white focus:border-blue-500"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-slate-700 block">المقدّر (دقيقة)</label>
+              <label className="text-[11px] font-bold text-slate-700 block">
+                {t('المقدّر (دقيقة)', 'Estimated Minutes')}
+              </label>
               <input
                 type="number"
                 min="5"
@@ -278,6 +309,7 @@ export function SessionLogModal({
                 value={estimatedMinutes}
                 onChange={(e) => setEstimatedMinutes(e.target.value)}
                 required
+                dir="ltr"
                 className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono text-slate-700 focus:outline-none focus:bg-white focus:border-blue-500"
               />
             </div>
@@ -285,7 +317,7 @@ export function SessionLogModal({
 
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700 block">
-              مستوى الثقة والاستيعاب (1 – 5)
+              {t('مستوى الثقة والاستيعاب (1 – 5)', 'Confidence Level (1 – 5)')}
             </label>
             <div className="flex items-center gap-2">
               {[1, 2, 3, 4, 5].map((lvl) => {
@@ -321,10 +353,13 @@ export function SessionLogModal({
             <div className="text-xs">
               <div className="font-bold text-amber-900 flex items-center gap-1">
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                <span>جلسة متقطعة (Interrupted)</span>
+                <span>{t('جلسة متقطعة (Interrupted)', 'Interrupted Session')}</span>
               </div>
               <p className="text-[11px] text-amber-800/80 mt-0.5">
-                عند التفعيل سيتم استبعادها من حساب التوقع التكيفي حتى لا تشوّه سرعتك الحقيقية.
+                {t(
+                  'عند التفعيل سيتم استبعادها من حساب التوقع التكيفي حتى لا تشوّه سرعتك الحقيقية.',
+                  'When enabled, this session is excluded from velocity calculations so it does not skew your ETA.'
+                )}
               </p>
             </div>
           </label>
@@ -332,10 +367,11 @@ export function SessionLogModal({
           <div className="space-y-1">
             <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
               <LinkIcon className="w-3.5 h-3.5 text-slate-400" />
-              <span>رابط إثبات / PR / GitHub (اختياري)</span>
+              <span>{t('رابط إثبات / PR / GitHub (اختياري)', 'Evidence / PR / GitHub URL (optional)')}</span>
             </label>
             <input
               type="url"
+              dir="ltr"
               value={evidenceUrl}
               onChange={(e) => setEvidenceUrl(e.target.value)}
               placeholder="https://github.com/yossefbelal1/Hivebox/pull/..."
@@ -344,12 +380,17 @@ export function SessionLogModal({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-700 block">ملاحظة / ما تم إنجازه</label>
+            <label className="text-xs font-bold text-slate-700 block">
+              {t('ملاحظة / ما تم إنجازه', 'Notes / What was accomplished')}
+            </label>
             <textarea
               rows={2}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="ما العقبات التي واجهتك أو الخطوة القادمة؟"
+              placeholder={t(
+                'ما العقبات التي واجهتك أو الخطوة القادمة؟',
+                'Any blockers encountered or next step?'
+              )}
               className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-blue-500"
             />
           </div>
@@ -362,14 +403,14 @@ export function SessionLogModal({
             onClick={onClose}
             className="min-h-[44px] px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold transition-colors duration-150"
           >
-            إلغاء
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
             className="min-h-[44px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors duration-150"
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>حفظ الجلسة</span>
+            <span>{t('حفظ الجلسة', 'Save Session')}</span>
           </button>
         </div>
       </form>

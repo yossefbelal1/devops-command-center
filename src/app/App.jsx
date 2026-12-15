@@ -8,6 +8,7 @@ import { QUIZ_MODULES } from '../data/quizData';
 import { RESOURCES_CATALOG } from '../data/resourcesData';
 import {
   DEFAULT_APP_STATE,
+  LANGUAGE_LOCALSTORAGE_KEY,
   loadAppState,
   saveAppState,
   resetAppState,
@@ -18,6 +19,15 @@ import {
   previewBackupFile,
   restoreFromBackup
 } from '../services/storage';
+import { LanguageProvider, useLanguage } from '../context/LanguageContext';
+import {
+  localizeRoadmapMeta,
+  localizeRoadmapModule,
+  localizeHiveboxData,
+  localizePlaybookDecisions,
+  localizeResources,
+  localizeQuizModules
+} from '../i18n/localizeData';
 import { adaptCanonicalProgress } from '../services/canonicalProgressAdapter';
 import {
   computeAdaptiveForecast,
@@ -41,7 +51,8 @@ function makeAuditEntry(action, entityType, entityId = null, details = null) {
   };
 }
 
-export default function App() {
+function AppContent() {
+  const { language, setLanguage, t, enContent } = useLanguage();
   const [appState, setAppState] = useState(DEFAULT_APP_STATE);
   const [hydrated, setHydrated] = useState(false);
   const [syncStatus, setSyncStatus] = useState('offline');
@@ -52,6 +63,19 @@ export default function App() {
   const isFirstSaveRef = useRef(true);
   const syncTimerRef = useRef(null);
   const latestPendingSyncRef = useRef(DEFAULT_APP_STATE);
+  const hadStoredLangAtBootRef = useRef(
+    (() => {
+      try {
+        if (typeof localStorage !== 'undefined') {
+          const val = localStorage.getItem(LANGUAGE_LOCALSTORAGE_KEY);
+          return val === 'ar' || val === 'en';
+        }
+      } catch {
+        // ignore
+      }
+      return false;
+    })()
+  );
   const location = useLocation();
 
   // Scroll to top immediately on route change (native fast scroll)
@@ -99,7 +123,14 @@ export default function App() {
     loadAppState()
       .then((loaded) => {
         if (!active) return;
-        setAppState(loaded);
+        const resolvedState =
+          hadStoredLangAtBootRef.current && loaded.language !== language
+            ? { ...loaded, language }
+            : loaded;
+        if (!hadStoredLangAtBootRef.current && loaded.language && loaded.language !== language) {
+          setLanguage(loaded.language, { persistToAppState: false });
+        }
+        setAppState(resolvedState);
         const meta = getLastSyncMeta();
         setSyncStatus(meta.status || 'offline');
         setLastSyncedAt(meta.lastSyncedAt || null);
@@ -116,6 +147,15 @@ export default function App() {
       active = false;
     };
   }, []);
+
+  // Keep appState.language synced whenever user toggles language after hydration
+  useEffect(() => {
+    if (!hydrated) return;
+    setAppState((prev) => {
+      if (prev.language === language) return prev;
+      return { ...prev, language };
+    });
+  }, [language, hydrated]);
 
   // Persist state to IndexedDB immediately + auto-sync to /api/state with 500ms debounce
   useEffect(() => {
@@ -184,10 +224,20 @@ export default function App() {
     }
   }, []);
 
+  const localizedModules = useMemo(
+    () => ROADMAP_MODULES.map((mod) => localizeRoadmapModule(mod, language, enContent)),
+    [language, enContent]
+  );
+
+  const localizedMeta = useMemo(
+    () => localizeRoadmapMeta(ROADMAP_META, language, enContent),
+    [language, enContent]
+  );
+
   // Flattened topics list for timer, dashboard, and selectors (canonical read-only status)
   const allTopics = useMemo(
     () =>
-      ROADMAP_MODULES.flatMap((mod) =>
+      localizedModules.flatMap((mod) =>
         (mod.topics || []).map((t) => {
           const canonEntry = canonical.available ? canonical.topicStatusMap?.[t.id] : null;
           return {
@@ -201,7 +251,7 @@ export default function App() {
           };
         })
       ),
-    [canonical]
+    [localizedModules, canonical]
   );
 
   // Global metrics derived strictly from read-only canonical progress (zero hardcoded fake completions)
@@ -211,7 +261,7 @@ export default function App() {
     let totalTopics = 0;
     let completedTopics = 0;
 
-    const moduleStats = ROADMAP_MODULES.map((mod) => {
+    const moduleStats = localizedModules.map((mod) => {
       const modCanon = canonical.available ? canonical.modulesById?.[mod.id] : null;
       const modTopicCount = (mod.topics || []).length;
 
@@ -273,7 +323,7 @@ export default function App() {
       hbPct: hbSum ? hbSum.strictPct : 0,
       moduleStats
     };
-  }, [canonical]);
+  }, [localizedModules, canonical]);
 
   // Adaptive forecast model (canonical completion + local velocity/sessions)
   const forecast = useMemo(
@@ -422,7 +472,7 @@ export default function App() {
           ...prev,
           activeTimer: {
             topicId: topicId || 'custom-session',
-            topicTitle: topicTitle || 'جلسة مذاكرة DevOps',
+            topicTitle: topicTitle || (language === 'en' ? 'DevOps Study Session' : 'جلسة مذاكرة DevOps'),
             category: normalizeCategory(category),
             difficulty: normalizeDifficulty(difficulty),
             estimatedMinutes: Number(estimatedMinutes) || 60,
@@ -483,8 +533,14 @@ export default function App() {
           const session = {
             id: `sess-${Date.now()}`,
             topicId: payload.topicId || prev.activeTimer?.topicId || null,
-            topicTitle: payload.topicTitle || prev.activeTimer?.topicTitle || 'جلسة مذاكرة',
-            topic: payload.topicTitle || prev.activeTimer?.topicTitle || 'جلسة مذاكرة',
+            topicTitle:
+              payload.topicTitle ||
+              prev.activeTimer?.topicTitle ||
+              (language === 'en' ? 'Study Session' : 'جلسة مذاكرة'),
+            topic:
+              payload.topicTitle ||
+              prev.activeTimer?.topicTitle ||
+              (language === 'en' ? 'Study Session' : 'جلسة مذاكرة'),
             category: normalizeCategory(payload.category || prev.activeTimer?.category),
             difficulty: normalizeDifficulty(payload.difficulty || prev.activeTimer?.difficulty),
             estimatedMinutes: Number(payload.estimatedMinutes || prev.activeTimer?.estimatedMinutes || 60),
@@ -545,8 +601,10 @@ export default function App() {
           const session = {
             id: `sess-${Date.now()}`,
             topicId: payload.topicId || null,
-            topicTitle: payload.topicTitle || 'جلسة مذاكرة يدوية',
-            topic: payload.topicTitle || 'جلسة مذاكرة يدوية',
+            topicTitle:
+              payload.topicTitle || (language === 'en' ? 'Manual Study Session' : 'جلسة مذاكرة يدوية'),
+            topic:
+              payload.topicTitle || (language === 'en' ? 'Manual Study Session' : 'جلسة مذاكرة يدوية'),
             category: normalizeCategory(payload.category),
             difficulty: normalizeDifficulty(payload.difficulty),
             estimatedMinutes: Number(payload.estimatedMinutes) || 60,
@@ -678,6 +736,7 @@ export default function App() {
         if (res.ok && res.state) {
           isFirstSaveRef.current = true;
           setAppState(res.state);
+          setLanguage(res.state.language || 'ar', { persistToAppState: false });
           setSyncStatus('syncing');
           const syncRes = await pushServerState(res.state);
           if (syncRes.ok) {
@@ -694,6 +753,7 @@ export default function App() {
         const next = await resetAppState();
         isFirstSaveRef.current = true;
         setAppState(next);
+        setLanguage(next.language || 'ar', { persistToAppState: false });
         setSyncStatus('syncing');
         const syncRes = await pushServerState(next);
         if (syncRes.ok) {
@@ -705,26 +765,26 @@ export default function App() {
         return next;
       }
     };
-  }, [fireConfetti, loadCanonical]);
+  }, [fireConfetti, loadCanonical, setLanguage, language]);
 
   const searchData = useMemo(
     () => ({
-      modules: ROADMAP_MODULES,
-      hivebox: HIVEBOX_DATA,
-      playbook: PLAYBOOK_DECISIONS,
-      meta: ROADMAP_META,
-      resources: RESOURCES_CATALOG.map((r) => ({
+      modules: localizedModules,
+      hivebox: localizeHiveboxData(HIVEBOX_DATA, language, enContent),
+      playbook: localizePlaybookDecisions(PLAYBOOK_DECISIONS, language, enContent),
+      meta: localizedMeta,
+      resources: localizeResources(RESOURCES_CATALOG, language, enContent).map((r) => ({
         ...r,
         label: r.title,
         type: r.provider,
         category: `Module ${r.moduleNumber}`
       })),
-      interviewQuizzes: QUIZ_MODULES.map((q) => ({
+      interviewQuizzes: localizeQuizModules(QUIZ_MODULES, language, enContent).map((q) => ({
         ...q,
         domain: q.title
       }))
     }),
-    []
+    [localizedModules, localizedMeta, language, enContent]
   );
 
   return (
@@ -776,8 +836,9 @@ export default function App() {
       <footer className="bg-slate-950 text-slate-400 py-8 px-4 sm:px-6 lg:px-8 mt-8 pb-28 md:pb-8">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
           <div>
-            <strong className="text-white font-extrabold">Youssef.DevOps</strong> — Dynamic DevOps
-            Roadmap &amp; HiveBox Command Center ({ROADMAP_META.studentName})
+            <strong className="text-white font-extrabold">Youssef.DevOps</strong> —{' '}
+            {t('خارطة طريق وبوابة مسار DevOps و HiveBox التفاعلية', 'Dynamic DevOps Roadmap & HiveBox Command Center')}{' '}
+            ({localizedMeta.studentName})
           </div>
           <div className="flex items-center gap-4">
             <a
@@ -816,5 +877,13 @@ export default function App() {
         data={searchData}
       />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <LanguageProvider>
+      <AppContent />
+    </LanguageProvider>
   );
 }

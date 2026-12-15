@@ -1,14 +1,19 @@
 import React from 'react';
 import { Inbox } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export function EmptyState({
   icon: Icon = Inbox,
-  title = 'لا توجد بيانات بعد',
-  description = 'ابدأ بإضافة عنصر جديد أو تسجيل نشاط ليظهر هنا.',
+  title,
+  description,
   actionLabel,
   onAction,
   className = ''
 }) {
+  const { t } = useLanguage();
+  const resolvedTitle = title ?? t('empty.defaultTitle');
+  const resolvedDesc = description ?? t('empty.defaultDesc');
+
   return (
     <div
       className={`glass-v5 rounded-2xl p-8 text-center flex flex-col items-center justify-center gap-3 ${className}`}
@@ -17,8 +22,8 @@ export function EmptyState({
         <Icon className="w-6 h-6" strokeWidth={1.8} />
       </div>
       <div className="space-y-1 max-w-md">
-        <h3 className="text-sm font-extrabold text-slate-900">{title}</h3>
-        {description && <p className="text-xs text-slate-500 leading-relaxed">{description}</p>}
+        <h3 className="text-sm font-extrabold text-slate-900">{resolvedTitle}</h3>
+        {resolvedDesc && <p className="text-xs text-slate-500 leading-relaxed">{resolvedDesc}</p>}
       </div>
       {actionLabel && onAction && (
         <button
